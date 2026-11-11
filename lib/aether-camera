@@ -1,0 +1,8 @@
+#!/bin/sh
+# Camera kill switch (polkit: allowed for the active local user). off = stop users of /dev/video* and unload uvcvideo.
+case "$1" in
+  off) fuser -k /dev/video* 2>/dev/null; modprobe -r uvcvideo ;;
+  on)  modprobe uvcvideo ;;
+  status) lsmod | grep -q '^uvcvideo' && echo on || echo off ;;
+  *) echo "usage: $0 on|off|status" >&2; exit 2 ;;
+esac

@@ -1,0 +1,74 @@
+# Maintainer: Aether OS
+pkgname=aether-desktop
+pkgver=2026.11
+pkgrel=1
+pkgdesc="Aether OS shell, window management, themes, branding and installer config"
+arch=(any)
+license=(MIT)
+depends=(hyprland aether-hyprbars quickshell hypridle hyprpolkitagent greetd cage plymouth
+  pipewire pipewire-pulse wireplumber networkmanager network-manager-applet bluez bluez-utils polkit
+  power-profiles-daemon upower brightnessctl jq socat wl-clipboard grim slurp libnotify psmisc iw pciutils
+  xorg-xwayland xdg-desktop-portal-hyprland xdg-desktop-portal-gtk dconf gsettings-desktop-schemas
+  qt6ct qt6-wayland gtk3 gtk4 papirus-icon-theme inter-font ttf-jetbrains-mono
+  foot thunar gvfs mousepad mpv imv firefox pavucontrol nwg-displays system-config-printer fprintd)
+makedepends=(python)
+source=(aether-src.tar.gz)
+sha256sums=(SKIP)
+build() { cd aether-os && python tools/build-assets.py "$srcdir/gen"; }
+package() {
+  cd aether-os; g="$srcdir/gen"; d="$pkgdir"
+  # shell + greeter (greeter reuses the shared look, with its own fixed Settings)
+  install -d "$d/usr/share/aether/shell" "$d/usr/share/aether/greeter"
+  install -m644 shell/*.qml shell/*.js "$g/shell/palette.js" "$g/shell/icons.js" "$d/usr/share/aether/shell/"
+  install -m644 greeter/shell.qml greeter/Settings.qml "$d/usr/share/aether/greeter/"
+  for f in Theme.qml Anim.qml Motion.qml Txt.qml palette.js; do install -m644 "$d/usr/share/aether/shell/$f" "$d/usr/share/aether/greeter/$f"; done
+  # design assets
+  cp -r "$g/themes" "$d/usr/share/aether/themes"
+  install -d "$d/usr/share/aether/brand"; install -m644 "$g"/logo/*.png "$d/usr/share/aether/brand/"
+  install -d "$d/usr/share/icons"; cp -r "$g/icons/hicolor" "$d/usr/share/icons/"
+  install -d "$d/usr/share/sounds"; cp -r "$g/sounds/aether" "$d/usr/share/sounds/aether"
+  install -Dm644 "$g/foot/foot.ini" "$d/etc/xdg/foot/foot.ini"
+  # compositor config (main.conf is upgrade-safe; skel only sources it)
+  install -Dm644 config/hypr/hyprland.conf "$d/usr/share/aether/hypr/main.conf"
+  install -Dm644 config/hypr/motion.conf "$d/usr/share/aether/hypr/motion.conf"
+  install -Dm644 config/hypr/binds.conf "$d/usr/share/aether/hypr/binds.conf"
+  install -Dm644 config/hypr/hypridle.conf "$d/etc/skel/.config/hypr/hypridle.conf"
+  printf '# Aether defaults live in /usr/share/aether/hypr/main.conf. Add your overrides below.\nsource = /usr/share/aether/hypr/main.conf\n' | install -Dm644 /dev/stdin "$d/etc/skel/.config/hypr/hyprland.conf"
+  install -Dm644 config/skel/.config/aether/windows.conf "$d/etc/skel/.config/aether/windows.conf"
+  install -Dm644 config/skel/.config/aether/hypr-theme.conf "$d/etc/skel/.config/aether/hypr-theme.conf"
+  # binaries
+  for f in bin/*; do install -Dm755 "$f" "$d/usr/bin/$(basename "$f")"; done
+  for f in lib/*; do install -Dm755 "$f" "$d/usr/lib/aether/$(basename "$f")"; done
+  install -Dm755 tools/build-assets.py "$d/usr/lib/aether/build-assets.py"; install -Dm644 design/tokens.json "$d/usr/lib/aether/design/tokens.json"
+  # login, boot, lock
+  install -Dm644 plymouth/aether/aether.plymouth "$d/usr/share/plymouth/themes/aether/aether.plymouth"
+  install -Dm644 plymouth/aether/aether.script "$d/usr/share/plymouth/themes/aether/aether.script"
+  install -m644 "$g"/plymouth/*.png "$d/usr/share/plymouth/themes/aether/"
+  install -Dm644 grub/aether/theme.txt "$d/usr/share/aether/grub/theme.txt"; install -m644 "$g/grub/select_c.png" "$d/usr/share/aether/grub/"
+  install -Dm644 config/etc/greetd/installed.toml "$d/usr/share/aether/greetd/installed.toml"
+  install -Dm644 config/etc/greetd/live.toml "$d/usr/share/aether/greetd/live.toml"
+  install -Dm644 config/etc/greetd-plymouth.conf "$d/usr/lib/systemd/system/greetd.service.d/aether.conf"
+  install -Dm644 config/etc/pam.d/aether-lock "$d/etc/pam.d/aether-lock"
+  install -Dm644 config/etc/pam.d/aether-lock-fp "$d/etc/pam.d/aether-lock-fp"
+  install -Dm644 config/etc/keyboard.conf "$d/etc/aether/keyboard.conf"; install -Dm644 config/etc/nvidia.conf "$d/etc/aether/nvidia.conf"
+  # system tuning, power, snapshots, polkit, portals
+  install -Dm644 config/etc/sysctl-aether.conf "$d/usr/lib/sysctl.d/99-aether.conf"
+  install -Dm644 config/etc/zram-generator.conf "$d/etc/systemd/zram-generator.conf"
+  install -Dm644 config/etc/journald-aether.conf "$d/usr/lib/systemd/journald.conf.d/aether.conf"
+  install -Dm644 config/etc/systemd/aether-power.service "$d/usr/lib/systemd/system/aether-power.service"
+  install -Dm644 config/etc/systemd/aether-snapshot-notice.service "$d/usr/lib/systemd/system/aether-snapshot-notice.service"
+  install -Dm644 config/etc/udev/60-aether-power.rules "$d/usr/lib/udev/rules.d/60-aether-power.rules"
+  install -Dm644 config/etc/org.aether.policy "$d/usr/share/polkit-1/actions/org.aether.policy"
+  install -Dm644 config/etc/hyprland-portals.conf "$d/usr/share/xdg-desktop-portal/hyprland-portals.conf"
+  [ -f snapshot ] && install -Dm644 snapshot "$d/usr/share/aether/snapshot"
+  # desktop entries
+  printf '[Desktop Entry]\nType=Application\nName=Aether Settings\nExec=aether-ctl ui settings\nIcon=aether-logo\nCategories=Settings;\n' | install -Dm644 /dev/stdin "$d/usr/share/applications/aether-settings.desktop"
+  printf '[Desktop Entry]\nType=Application\nName=Install Aether OS\nExec=sudo -E calamares\nIcon=aether-logo\nCategories=System;\n' | install -Dm644 /dev/stdin "$d/usr/share/applications/aether-install.desktop"
+  # Firefox without telemetry/studies/Pocket
+  install -Dm644 config/firefox-policies.json "$d/usr/lib/firefox/distribution/policies.json"
+  # Calamares config + branding
+  install -d "$d/etc/calamares/modules" "$d/usr/share/calamares/branding"
+  install -m644 calamares/settings.conf "$d/etc/calamares/"; install -m644 calamares/modules/*.conf "$d/etc/calamares/modules/"
+  cp -r calamares/branding/aether "$d/usr/share/calamares/branding/aether"
+  install -Dm644 LICENSE "$d/usr/share/licenses/$pkgname/LICENSE"
+}

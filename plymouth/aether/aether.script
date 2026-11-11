@@ -1,0 +1,60 @@
+# Aether boot splash: solid navy, logo eases in (150-300 ms curve), flat progress bar. No gradients.
+Window.SetBackgroundTopColor(0.122, 0.133, 0.208);
+Window.SetBackgroundBottomColor(0.122, 0.133, 0.208);
+
+w = Window.GetWidth();
+h = Window.GetHeight();
+
+logo.image = Image("logo.png");
+logo.sprite = Sprite(logo.image);
+logo.x = w / 2 - logo.image.GetWidth() / 2;
+logo.y = h / 2 - logo.image.GetHeight() / 2 - 32;
+logo.sprite.SetX(logo.x);
+logo.sprite.SetY(logo.y + 16);
+logo.sprite.SetOpacity(0);
+
+bar.w = 240;
+bar.x = w / 2 - bar.w / 2;
+bar.y = logo.y + logo.image.GetHeight() + 40;
+bar.track.img = Image("bar.png");
+bar.track.sprite = Sprite(bar.track.img.Scale(bar.w, 4));
+bar.track.sprite.SetPosition(bar.x, bar.y, 1);
+bar.track.sprite.SetOpacity(0.15);
+bar.fill.img = Image("bar-accent.png");
+bar.fill.sprite = Sprite(bar.fill.img.Scale(1, 4));
+bar.fill.sprite.SetPosition(bar.x, bar.y, 2);
+bar.fill.sprite.SetOpacity(0);
+
+frame = 0;
+fun refresh_cb() {
+    frame++;
+    t = Math.Min(frame / 20, 1);                 # ~400 ms at 50 Hz
+    e = 1 - (1 - t) * (1 - t) * (1 - t);         # ease-out
+    logo.sprite.SetOpacity(e);
+    logo.sprite.SetY(logo.y + (1 - e) * 16);
+    bar.fill.sprite.SetOpacity(e);
+}
+Plymouth.SetRefreshFunction(refresh_cb);
+
+fun progress_cb(duration, progress) {
+    bar.fill.sprite.SetImage(bar.fill.img.Scale(Math.Int(bar.w * progress) + 1, 4));
+}
+Plymouth.SetBootProgressFunction(progress_cb);
+
+# LUKS passphrase prompt
+prompt.sprite = Sprite();
+dots.sprite = Sprite();
+fun password_cb(prompt_text, bullets) {
+    prompt.sprite.SetImage(Image.Text(prompt_text, 0.93, 0.94, 0.97));
+    prompt.sprite.SetPosition(w / 2 - prompt.sprite.GetImage().GetWidth() / 2, bar.y + 32, 3);
+    s = "";
+    for (i = 0; i < bullets; i++) s = s + "*";
+    dots.sprite.SetImage(Image.Text(s, 0.44, 0.75, 0.91));
+    dots.sprite.SetPosition(w / 2 - dots.sprite.GetImage().GetWidth() / 2, bar.y + 64, 3);
+}
+Plymouth.SetDisplayPasswordFunction(password_cb);
+fun normal_cb() {
+    prompt.sprite.SetOpacity(0);
+    dots.sprite.SetOpacity(0);
+}
+Plymouth.SetDisplayNormalFunction(normal_cb);

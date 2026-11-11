@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Runs inside the freshly installed system (Calamares shellprocess@post, after bootloader).
+set -uo pipefail
+log() { echo "[aether-postinstall] $*"; }
+
+# 1. strip live-session bits
+userdel -r aether 2>/dev/null || true
+rm -f /etc/sudoers.d/aether-live /etc/systemd/system/getty@tty1.service.d/autologin.conf
+install -Dm644 /usr/share/aether/greetd/installed.toml /etc/greetd/config.toml
+rm -f /etc/mkinitcpio.conf.d/archiso.conf
+cat > /etc/mkinitcpio.d/linux.preset <<'EOF'
+ALL_config="/etc/mkinitcpio.conf"
+ALL_kver="/boot/vmlinuz-linux"
+PRESETS=('default' 'fallback')
+default_image="/boot/initramfs-linux.img"
+fallback_image="/boot/initramfs-linux-fallback.img"
+fallback_options="-S autodetect"
+EOF
+
+# 2. pacman: keys + pinned Arch Archive snapshot (see /etc/aether/snapshot, moved by `aether-update --snapshot`)
+pacman-key --init && pacman-key --populate archlinux
+snap=$(cat /usr/share/aether/snapshot 2>/dev/null || echo "")
+install -d /etc/aether
+[ -n "$snap" ] && { echo "$snap" > /etc/aether/snapshot
+  echo "Server = https://archive.archlinux.org/repos/$snap/\$repo/os/\$arch" > /etc/pacman.d/mirrorlist; }
+sed -i '/^\[aether\]/,/^$/d' /etc/pacman.conf          # live ISO used a local file:// repo
+printf '\n[aether]\nSigLevel = Optional TrustAll\n# Host the [aether] repo and set Server here to receive Aether package updates:\n#Server = https://YOUR-HOST/aether/$arch\n' >> /etc/pacman.conf
+
+# 3. keyboard layout for Hyprland, from what the installer wrote
+x11=/etc/X11/xorg.conf.d/00-keyboard.conf
+if [ -f "$x11" ]; then
+  lay=$(sed -n 's/.*XkbLayout" *"\([^"]*\)".*/\1/p' "$x11"); var=$(sed -n 's/.*XkbVariant" *"\([^"]*\)".*/\1/p' "$x11")
+  { echo "input {"; echo "    kb_layout = ${lay:-us}"; [ -n "$var" ] && echo "    kb_variant = $var"; echo "}"; } > /etc/aether/keyboard.conf
+fi
+
+# 4. GRUB: flat theme, dual-boot detection, short timeout, snapshot submenu
+install -d /boot/grub/themes && cp -r /usr/share/aether/grub /boot/grub/themes/aether
+g=/etc/default/grub
+setg() { grep -q "^#\?$1=" $g && sed -i "s|^#\?$1=.*|$1=$2|" $g || echo "$1=$2" >> $g; }
+setg GRUB_TIMEOUT 2; setg GRUB_THEME '"/boot/grub/themes/aether/theme.txt"'; setg GRUB_DISABLE_OS_PROBER false
+setg GRUB_DISTRIBUTOR '"Aether OS"'; setg GRUB_GFXMODE auto; setg GRUB_GFXPAYLOAD_LINUX keep
+
+# 5. initramfs: Plymouth + (optional) LUKS + overlayfs hook so snapshots boot read-write in RAM
+hooks="base udev plymouth autodetect microcode modconf kms keyboard keymap consolefont block"
+grep -q cryptdevice "$g" && hooks="$hooks encrypt"
+hooks="$hooks filesystems fsck"; findmnt -no FSTYPE / | grep -q btrfs && hooks="$hooks grub-btrfs-overlayfs"
+sed -i "s|^HOOKS=.*|HOOKS=($hooks)|" /etc/mkinitcpio.conf
+plymouth-set-default-theme aether 2>/dev/null || true
+mkinitcpio -P
+
+# 6. snapshots (Btrfs only), then final GRUB config
+/usr/lib/aether/aether-setup-snapshots || log "snapshots skipped"
+grub-mkconfig -o /boot/grub/grub.cfg
+log done

@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# aether-record - toggle region screen recording (module: recorder -> wf-recorder + slurp)
+command -v wf-recorder >/dev/null || { notify-send "Aether" "Install the Screen recorder module in Settings > Modules"; exit 1; }
+if pgrep -x wf-recorder >/dev/null; then pkill -INT -x wf-recorder; notify-send "Recording saved" "~/Videos"; exit 0; fi
+mkdir -p "$HOME/Videos"; g=$(slurp) || exit 0
+exec wf-recorder -g "$g" -f "$HOME/Videos/aether-$(date +%Y%m%d-%H%M%S).mp4"

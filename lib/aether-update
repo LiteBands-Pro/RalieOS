@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# aether-update [--snapshot YYYY/MM/DD]  - snapshot, then upgrade within the pinned Arch Archive date.
+# Moving the pin = adopting a newer tested set (Hyprland, plugins and Quickshell move together).
+set -euo pipefail
+[ "$EUID" -eq 0 ] || exec pkexec "$0" "$@"
+if [ "${1:-}" = --snapshot ]; then
+  echo "${2:?date}" > /etc/aether/snapshot
+  echo "Server = https://archive.archlinux.org/repos/$2/\$repo/os/\$arch" > /etc/pacman.d/mirrorlist
+fi
+command -v snapper >/dev/null && snapper -c root create -c number -d "aether-update (manual)" || true
+pacman -Syu
+echo "Update complete. Boot menu > 'Restore previous state' rolls back if anything misbehaves."

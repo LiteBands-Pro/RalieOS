@@ -1,0 +1,3 @@
+#!/bin/sh
+# aether-ctl <target> <function> [args]  - talk to the running Aether Shell (e.g. aether-ctl ui launcher)
+exec qs -p /usr/share/aether/shell ipc call "$@"

@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# aether-snap <left|right|q1..q4|third1..3|focus|max|restore|tile> [address]
+# Snaps a window into a zone of the monitor's usable area (bar/dock excluded). AETHER_MON picks the monitor.
+set -euo pipefail
+z=${1:?zone}; tgt=${2:+address:$2}; tgt=${tgt:-activewindow}
+read -r X Y W H < <(hyprctl -j monitors | jq -r --arg m "${AETHER_MON:-}" '
+  .[] | select(if $m == "" then .focused else .name == $m end)
+  | (if .transform % 2 == 1 then .height else .width end) as $pw
+  | (if .transform % 2 == 1 then .width else .height end) as $ph
+  | [ (.x + .reserved[0]), (.y + .reserved[1]), (($pw / .scale | floor) - .reserved[0] - .reserved[2]), (($ph / .scale | floor) - .reserved[1] - .reserved[3]) ] | @tsv')
+G=4   # half-gap: neighbours end up 8px apart
+case $z in
+  left)   f="0 0 .5 1" ;;  right)  f=".5 0 .5 1" ;;
+  q1)     f="0 0 .5 .5" ;; q2)     f=".5 0 .5 .5" ;; q3) f="0 .5 .5 .5" ;; q4) f=".5 .5 .5 .5" ;;
+  third1) f="0 0 .3333 1" ;; third2) f=".3333 0 .3334 1" ;; third3) f=".6667 0 .3333 1" ;;
+  focus)  f=".15 .1 .7 .8" ;; max) f="0 0 1 1" ;;
+  restore) hyprctl dispatch fullscreenstate 0 0 >/dev/null; exit 0 ;;
+  tile)    hyprctl dispatch settiled "$tgt" >/dev/null; exit 0 ;;
+  *) echo "unknown zone $z" >&2; exit 2 ;;
+esac
+read -r x y w h < <(awk -v X="$X" -v Y="$Y" -v W="$W" -v H="$H" -v G="$G" -v f="$f" 'BEGIN{split(f,a," ");
+  printf "%d %d %d %d\n", X+a[1]*W+G, Y+a[2]*H+G, a[3]*W-2*G, a[4]*H-2*G}')
+hyprctl --batch "dispatch fullscreenstate 0 0 ; dispatch setfloating $tgt ; dispatch resizewindowpixel exact $w $h,$tgt ; dispatch movewindowpixel exact $x $y,$tgt" >/dev/null

@@ -1,0 +1,3 @@
+[{"address":"0xaaa","mapped":true,"floating":true,"workspace":{"id":1,"name":"1"},"monitor":0,"at":[1700,900],"size":[800,600],"class":"firefox","title":"x","fullscreen":0,"xwayland":false},
+ {"address":"0xbbb","mapped":true,"floating":true,"workspace":{"id":1,"name":"1"},"monitor":1,"at":[500,300],"size":[700,500],"class":"foot","title":"y","fullscreen":0,"xwayland":false},
+ {"address":"0xccc","mapped":true,"floating":false,"workspace":{"id":2,"name":"2"},"monitor":0,"at":[0,0],"size":[100,100],"class":"t","title":"z","fullscreen":0,"xwayland":false}]

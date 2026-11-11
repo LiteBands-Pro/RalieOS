@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Booted into a snapshot from "Restore previous state"? `aether-restore` makes it permanent:
+# the current @ is kept as @broken-<time>, the snapshot becomes the new @, then reboot.
+#   aether-restore --check   : (boot service) drop /run/aether-snapshot-boot when running from a snapshot
+set -euo pipefail
+sub=$(sed -n 's/.*rootflags=[^ ]*subvol=\([^, ]*\).*/\1/p' /proc/cmdline)
+case $sub in *snapshots*|*.snapshots*) in_snap=1 ;; *) in_snap=0 ;; esac
+if [ "${1:-}" = --check ]; then [ $in_snap = 1 ] && echo "$sub" > /run/aether-snapshot-boot; exit 0; fi
+[ "$EUID" -eq 0 ] || exec pkexec "$0" "$@"
+[ $in_snap = 1 ] || { echo "Not running from a snapshot. Choose 'Restore previous state' in the boot menu first."; exit 1; }
+sub=${sub#/}
+dev=$(findmnt -no SOURCE /.snapshots | sed 's/\[.*\]//')
+mnt=$(mktemp -d); trap 'umount "$mnt" 2>/dev/null; rmdir "$mnt" 2>/dev/null' EXIT
+mount -o subvolid=5 "$dev" "$mnt"
+[ -d "$mnt/$sub" ] || { echo "snapshot subvolume not found: $sub"; exit 1; }
+ts=$(date +%Y%m%d-%H%M%S)
+mv "$mnt/@" "$mnt/@broken-$ts"
+btrfs subvolume snapshot "$mnt/$sub" "$mnt/@" >/dev/null
+ls -d "$mnt"/@broken-* 2>/dev/null | head -n -2 | xargs -r -n1 btrfs subvolume delete   # keep the 2 newest
+echo "Restored. Rebooting..."; sync; systemctl reboot

@@ -1,0 +1,32 @@
+# Aether GRUB theme: solid colors only
+desktop-color: "#1F2235"
+title-text: "Aether OS"
+title-font: "Unifont Regular 16"
+title-color: "#EEF0F7"
+message-font: "Unifont Regular 16"
+message-color: "#A3A8BF"
+terminal-font: "Unifont Regular 16"
+
++ boot_menu {
+    left = 25%
+    top = 28%
+    width = 50%
+    height = 50%
+    item_font = "Unifont Regular 16"
+    item_color = "#A3A8BF"
+    selected_item_color = "#6FBEE9"
+    item_height = 36
+    item_padding = 8
+    item_spacing = 4
+    selected_item_pixmap_style = "select_*.png"
+}
++ progress_bar {
+    id = "__timeout__"
+    left = 25%
+    top = 82%
+    width = 50%
+    height = 4
+    fg_color = "#6FBEE9"
+    bg_color = "#30344D"
+    border_color = "#30344D"
+}

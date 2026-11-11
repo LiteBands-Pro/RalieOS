@@ -1,0 +1,7 @@
+[Unit]
+Description=Aether battery tuning (applies AC/battery profile at boot)
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/aether/aether-power auto
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,9 @@
+/* flat, solid colors only */
+QWidget { font-family: "Inter"; font-size: 14px; color: #EEF0F7; background-color: #1F2235; }
+QPushButton { background-color: #30344D; border: none; border-radius: 8px; padding: 8px 20px; }
+QPushButton:hover { background-color: #444964; }
+QPushButton:default, QPushButton#nextButton { background-color: #6FBEE9; color: #1F2235; }
+QLineEdit, QComboBox, QListView, QTreeView, QTableView { background-color: #272A40; border: 1px solid #444964; border-radius: 8px; padding: 6px; }
+QProgressBar { background-color: #30344D; border: none; border-radius: 4px; height: 8px; text-align: center; }
+QProgressBar::chunk { background-color: #6FBEE9; border-radius: 4px; }
+QCheckBox::indicator:checked, QRadioButton::indicator:checked { background-color: #6FBEE9; }

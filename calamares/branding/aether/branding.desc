@@ -1,0 +1,31 @@
+---
+componentName: aether
+welcomeStyleCalamares: true
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 920px,640px
+windowPlacement: center
+strings:
+    productName:         Aether OS
+    shortProductName:    Aether
+    version:             2026
+    shortVersion:        2026
+    versionedName:       Aether OS 2026
+    shortVersionedName:  Aether 2026
+    bootloaderEntryName: Aether OS
+    productUrl:          https://example.org/aether
+    supportUrl:          https://example.org/aether/support
+    knownIssuesUrl:      https://example.org/aether/issues
+    releaseNotesUrl:     https://example.org/aether/notes
+    donateUrl:           https://example.org/aether
+images:
+    productLogo:         "logo.png"
+    productIcon:         "logo.png"
+    productWelcome:      "welcome.png"
+slideshow:               "show.qml"
+slideshowAPI: 2
+style:
+    SidebarBackground:        "#1F2235"
+    SidebarText:              "#EEF0F7"
+    SidebarTextCurrent:       "#1F2235"
+    SidebarBackgroundCurrent: "#6FBEE9"

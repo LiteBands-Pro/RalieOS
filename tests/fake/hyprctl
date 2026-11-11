@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Fake hyprctl for offline logic tests: serves JSON fixtures and logs dispatches.
+d=$(dirname "$0")
+args=("$@"); [ "$1" = -j ] && { j=1; shift; }
+case $1 in
+  monitors) cat "$d/monitors.json" ;;
+  clients) cat "$d/clients.json" ;;
+  activewindow) jq '.[0]' "$d/clients.json" ;;
+  activeworkspace) echo '{"id":1}' ;;
+  cursorpos) echo "5, 400" ;;
+  *) echo "hyprctl $*" >> "${FAKE_LOG:-/tmp/fake-hyprctl.log}" ;;
+esac

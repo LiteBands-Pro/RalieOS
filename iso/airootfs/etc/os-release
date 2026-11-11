@@ -1,0 +1,8 @@
+NAME="Aether OS"
+PRETTY_NAME="Aether OS"
+ID=aether
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="38;2;111;190;233"
+HOME_URL="https://example.org/aether"
+LOGO=aether-logo

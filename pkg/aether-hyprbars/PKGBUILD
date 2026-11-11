@@ -1,0 +1,23 @@
+# Maintainer: Aether OS
+# hyprbars must be compiled against the exact Hyprland headers it will load into (plugin ABI hash).
+_hlver=0.54.3
+_ref=v0.54.0
+pkgname=aether-hyprbars
+pkgver=$_hlver
+pkgrel=1
+pkgdesc="hyprbars title-bar plugin built against Hyprland $_hlver"
+arch=(x86_64)
+url="https://github.com/hyprwm/hyprland-plugins"
+license=(BSD-3-Clause)
+depends=("hyprland=$_hlver")
+makedepends=(git meson ninja cmake pkgconf hyprland)
+source=("hyprland-plugins::git+https://github.com/hyprwm/hyprland-plugins.git#tag=$_ref")
+sha256sums=(SKIP)
+build() {
+  cd hyprland-plugins/hyprbars
+  meson setup build --buildtype=release
+  ninja -C build
+}
+package() {
+  install -Dm755 hyprland-plugins/hyprbars/build/hyprbars.so "$pkgdir/usr/lib/hyprland/plugins/libhyprbars.so"
+}

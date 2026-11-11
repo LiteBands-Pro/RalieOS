@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <action id="org.aether.camera">
+    <description>Switch the camera on or off</description><message>Authentication is required to switch the camera</message>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>yes</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/aether/aether-camera</annotate>
+  </action>
+  <action id="org.aether.restore">
+    <description>Restore a system snapshot</description><message>Authentication is required to restore the system state</message>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/aether/aether-restore</annotate>
+  </action>
+  <action id="org.aether.module">
+    <description>Install or remove an Aether module</description><message>Authentication is required to change installed modules</message>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/aether-module</annotate>
+  </action>
+</policyconfig>
