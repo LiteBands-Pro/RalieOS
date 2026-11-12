@@ -6,7 +6,7 @@ Item {
     id: root
     property string name: ""
     property color color: Theme.text
-    property int size: 16
+    property int size: 18
     implicitWidth: size; implicitHeight: size
     Shape {
         width: 24; height: 24; scale: root.size / 24; transformOrigin: Item.TopLeft

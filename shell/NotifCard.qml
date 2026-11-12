@@ -1,24 +1,55 @@
 import Quickshell.Services.Notifications
 import QtQuick
+// One notification: app badge, summary/body, action buttons, hover-to-dismiss.
 Rectangle {
     id: c
     required property var n
     property bool toast: false
-    height: col.implicitHeight + 24
-    radius: Theme.rMd; color: Theme.raised
-    border.width: n && n.urgency === NotificationUrgency.Critical ? 2 : 0; border.color: Theme.danger
+    readonly property bool critical: n && n.urgency === NotificationUrgency.Critical
+    height: col.implicitHeight + 28
+    radius: Theme.rLg - 2
+    color: Theme.raised
+    border.width: 1
+    border.color: critical ? Theme.danger : Theme.border
     opacity: 0
     Component.onCompleted: opacity = 1
     Behavior on opacity { Anim {} }
-    MouseArea { anchors.fill: parent; onClicked: c.toast ? Sys.hide(c.n) : c.n.dismiss() }
+    Rectangle { anchors.fill: parent; radius: parent.radius; color: hov.hovered ? Theme.hover : "transparent" }
+    HoverHandler { id: hov }
+    TapHandler { onTapped: c.toast ? Sys.hide(c.n) : c.n.dismiss() }
+    Rectangle {
+        id: badge
+        x: 14
+        y: 14
+        width: 32
+        height: 32
+        radius: 16
+        color: c.critical ? Theme.danger : Theme.overlay
+        Txt { anchors.centerIn: parent; variant: "label"; text: c.n && c.n.appName ? c.n.appName.charAt(0).toUpperCase() : "!"; color: c.critical ? "#14162A" : Theme.text }
+    }
     Column {
-        id: col; x: 12; y: 12; width: parent.width - 24; spacing: 4
-        Txt { width: parent.width; text: c.n ? c.n.summary : ""; font.bold: true }
-        Txt { visible: text !== ""; width: parent.width; text: c.n ? c.n.body : ""; color: Theme.dim; wrapMode: Text.Wrap; maximumLineCount: 4; textFormat: Text.StyledText }
+        id: col
+        x: 58
+        y: 14
+        width: parent.width - 58 - 40
+        spacing: 3
+        Txt { width: parent.width; variant: "label"; font.weight: Font.DemiBold; text: c.n ? c.n.summary : "" }
+        Txt { visible: text !== ""; width: parent.width; variant: "caption"; text: c.n ? c.n.body : ""; color: Theme.dim; wrapMode: Text.Wrap; maximumLineCount: 4; textFormat: Text.StyledText; elide: Text.ElideRight }
         Row {
-            spacing: 8; visible: c.n && c.n.actions.length > 0
-            Repeater { model: c.n ? c.n.actions : []
-                Btn { required property var modelData; height: 32; text: modelData.text; onClicked: { modelData.invoke(); if (c.toast) Sys.hide(c.n) } } }
+            visible: c.n && c.n.actions.length > 0
+            topPadding: 6
+            spacing: 8
+            Repeater {
+                model: c.n ? c.n.actions : []
+                Btn { required property var modelData; height: 30; text: modelData.text; onClicked: { modelData.invoke(); if (c.toast) Sys.hide(c.n) } }
+            }
         }
+    }
+    BarBtn {
+        visible: hov.hovered
+        x: parent.width - 36
+        y: 10
+        icon: "x"
+        onClicked: c.toast ? Sys.hide(c.n) : c.n.dismiss()
     }
 }

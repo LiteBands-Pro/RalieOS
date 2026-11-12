@@ -31,6 +31,9 @@ build_pkg() {  # $1 = dir containing PKGBUILD
   ( cd "$1" && makechrootpkg -c -r "$CHROOT" ) || return 1
   cp "$1"/*.pkg.tar.zst "$REPO/"; ( cd "$REPO" && repo-add -q aether.db.tar.zst ./*.pkg.tar.zst )
 }
+echo "==> 3b/6 wallpaper photos (public domain / CC0, verified against Wikimedia Commons)"
+tools/fetch-wallpapers.sh || { echo "Wallpapers incomplete: see wallpapers/README.md for exactly which files to drop in, then re-run."; exit 1; }
+
 echo "==> 4/6 build packages: aether-hyprbars, aether-desktop, calamares (AUR)"
 build_pkg pkg/aether-hyprbars
 tar --exclude=build --exclude=out --exclude=.git -czf pkg/aether-desktop/aether-src.tar.gz --transform 's,^\.,aether-os,' -C "$ROOT" .

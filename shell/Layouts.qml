@@ -5,7 +5,12 @@ import QtQuick
 PanelWindow {
     id: win
     screen: Sys.screen
-    anchors { top: true; bottom: true; left: true; right: true }
+    anchors {
+        top: true
+        bottom: true
+        left: true
+        right: true
+    }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
@@ -19,10 +24,13 @@ PanelWindow {
         { n: "Focus", z: [{ c: "focus", x: .15, y: .1, w: .7, h: .8 }] },
         { n: "Maximize", z: [{ c: "max", x: 0, y: 0, w: 1, h: 1 }] }
     ]
+    Rectangle { anchors.fill: parent; color: Theme.scrim; opacity: win.shown ? 1 : 0; Behavior on opacity { Anim {} } }
     MouseArea { anchors.fill: parent; onClicked: Sys.layouts = false }
+    Elev { anchors.fill: lcard; radius: lcard.radius; level: 3 }
     Rectangle {
-        anchors.centerIn: parent; width: row.width + 48; height: row.height + 48
-        radius: Theme.rLg; color: Theme.surface; border.width: 1; border.color: Theme.border
+        id: lcard
+        anchors.centerIn: parent; width: row.width + 64; height: row.height + 64
+        radius: Theme.rXl; color: Theme.surface; border.width: 1; border.color: Theme.border
         opacity: win.shown ? 1 : 0; scale: win.shown ? 1 : 0.96
         Behavior on opacity { Anim {} }
         Behavior on scale { Anim { easing.bezierCurve: Motion.spring } }
@@ -40,13 +48,13 @@ PanelWindow {
                             Rectangle {
                                 required property var modelData
                                 x: 4 + modelData.x * 120; y: 4 + modelData.y * 72; width: modelData.w * 120 - 4; height: modelData.h * 72 - 4
-                                radius: 4; color: za.containsMouse ? Theme.accent : Theme.raised
+                                radius: 4; color: za.containsMouse ? Theme.accent : Theme.overlay
                                 Behavior on color { ColorAnimation { duration: Motion.fast } }
                                 MouseArea { id: za; anchors.fill: parent; hoverEnabled: true; onClicked: { Sys.layouts = false; Sys.sh("aether-snap " + modelData.c) } }
                             }
                         }
                     }
-                    Txt { text: modelData.n; color: Theme.dim; font.pixelSize: 12; anchors.horizontalCenter: parent.horizontalCenter }
+                    Txt { text: modelData.n; variant: "caption"; color: Theme.dim; anchors.horizontalCenter: parent.horizontalCenter }
                 }
             }
         }

@@ -106,7 +106,12 @@ Singleton {
 
     // ---- audio / radios / brightness / power
     readonly property var sink: Pipewire.defaultAudioSink
-    PwObjectTracker { objects: [Pipewire.defaultAudioSink].concat(Pipewire.nodes.values) }
+    readonly property var tracked: {
+        var o = [Pipewire.defaultAudioSink], n = Pipewire.nodes.values
+        for (var i = 0; i < n.length; i++) o.push(n[i])
+        return o
+    }
+    PwObjectTracker { objects: r.tracked }
     property bool wifi: false
     property int bright: 50
     property string profile: "balanced"

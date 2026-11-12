@@ -6,7 +6,12 @@ import QtQuick
 PanelWindow {
     id: win
     screen: Sys.screen
-    anchors { top: true; bottom: true; left: true; right: true }
+    anchors {
+        top: true
+        bottom: true
+        left: true
+        right: true
+    }
     color: "transparent"; exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
@@ -30,9 +35,12 @@ PanelWindow {
         id: root; anchors.fill: parent; focus: true
         Keys.onPressed: e => { if (e.key === Qt.Key_Tab) Sys.switchStep(e.modifiers & Qt.ShiftModifier ? -1 : 1); else if (e.key === Qt.Key_Backtab) Sys.switchStep(-1); else if (e.key === Qt.Key_Escape) Sys.switcher = false; else if (e.key === Qt.Key_Return) win.commit() }
         Keys.onReleased: e => { if (e.key === Qt.Key_Alt || e.key === Qt.Key_Meta) win.commit() }
+        Rectangle { anchors.fill: parent; color: Theme.scrim }
+        Elev { anchors.fill: scard; radius: scard.radius; level: 3 }
         Rectangle {
-            anchors.centerIn: parent; width: Math.min(row.width + 32, parent.width - 64); height: row.height + 32
-            radius: Theme.rLg; color: Theme.surface; border.width: 1; border.color: Theme.border
+            id: scard
+            anchors.centerIn: parent; width: Math.min(row.width + 48, parent.width - 64); height: row.height + 48
+            radius: Theme.rXl; color: Theme.surface; border.width: 1; border.color: Theme.border
             Row {
                 id: row; anchors.centerIn: parent; spacing: 16
                 Repeater {
@@ -45,7 +53,7 @@ PanelWindow {
                         Column { anchors.centerIn: parent; spacing: 8
                             Item { width: 160; height: 100
                                 ScreencopyView { anchors.fill: parent; captureSource: modelData.wayland; live: false; Component.onCompleted: captureFrame() } }
-                            Txt { width: 160; text: modelData.title; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter } }
+                            Txt { width: 160; variant: "caption"; text: modelData.title; horizontalAlignment: Text.AlignHCenter } }
                         MouseArea { anchors.fill: parent; onClicked: { Sys.switchIdx = index; win.commit() } }
                     }
                 }

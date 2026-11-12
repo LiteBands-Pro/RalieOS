@@ -2,11 +2,14 @@
 Arch + archiso, Hyprland 0.54.x (pinned), Quickshell shell, GRUB + grub-btrfs, Calamares, flat design only.
 
 ## Build (on an Arch machine, as root)
-    sudo pacman -S --needed archiso devtools git base-devel qemu-desktop
+    sudo pacman -S --needed archiso devtools git base-devel qemu-desktop python imagemagick curl
     sudo ./scripts/build.sh                 # builds hyprbars, aether-desktop, calamares (AUR), then the ISO -> out/
     ./scripts/test-qemu.sh uefi             # or: bios   |   ./scripts/test-vbox.sh
     ./scripts/measure.sh                    # inside the live/installed session, after ~60 s idle
     ./scripts/hwcheck.sh                    # hardware checklist helper (docs/HARDWARE.md)
+
+## Wallpapers
+Real public-domain/CC0 photographs, fetched at build time: see wallpapers/README.md and wallpapers/CREDITS.md (no photo is committed to the repo).
 
 ## Layout
 design/ tokens + brand logos | tools/ asset generator | shell/ Quickshell QML | bin/ lib/ helpers and daemons

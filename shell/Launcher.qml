@@ -3,11 +3,16 @@ import Quickshell.Wayland
 import Quickshell.Io
 import QtQuick
 import "Search.js" as S
-
+// Launcher / command palette: apps, calculator, unit converter, quick actions, windows, clipboard.
 PanelWindow {
     id: win
     screen: Sys.screen
-    anchors { top: true; bottom: true; left: true; right: true }
+    anchors {
+        top: true
+        bottom: true
+        left: true
+        right: true
+    }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
@@ -27,54 +32,132 @@ PanelWindow {
         else if (it.kind === "qs") Sys.quick(it.key)
     }
     Process { id: clipP; command: ["cliphist", "list"]; stdout: StdioCollector { onStreamFinished: win.clip = text.split("\n") } }
+    Rectangle { anchors.fill: parent; color: Theme.scrim; opacity: win.shown ? 1 : 0; Behavior on opacity { Anim {} } }
     MouseArea { anchors.fill: parent; onClicked: Sys.launcher = false }
+
+    Elev { anchors.fill: card; radius: card.radius; level: 3 }
     Rectangle {
         id: card
-        width: 640; height: col.implicitHeight; x: (parent.width - width) / 2; y: parent.height * 0.18
-        radius: Theme.rLg; color: Theme.surface; border.width: 1; border.color: Theme.border
-        opacity: win.shown ? 1 : 0; scale: win.shown ? 1 : 0.96
+        width: Math.min(720, win.width - 64)
+        height: col.implicitHeight
+        x: (parent.width - width) / 2
+        y: Math.max(48, parent.height * 0.15)
+        radius: Theme.rXl
+        color: Theme.surface
+        border.width: 1
+        border.color: Theme.border
+        opacity: win.shown ? 1 : 0
+        scale: win.shown ? 1 : 0.97
+        transformOrigin: Item.Top
         Behavior on opacity { Anim {} }
         Behavior on scale { Anim { easing.bezierCurve: Motion.spring } }
         MouseArea { anchors.fill: parent }
         Column {
-            id: col; width: parent.width
+            id: col
+            width: parent.width
             Item {
-                width: parent.width; height: 64
-                Icon { name: "search"; size: 20; color: Theme.dim; x: 24; anchors.verticalCenter: parent.verticalCenter }
+                width: parent.width
+                height: 72
+                Icon { name: "search"; size: 22; color: Theme.dim; x: 24; anchors.verticalCenter: parent.verticalCenter }
                 TextInput {
                     id: input
-                    x: 56; width: parent.width - 80; anchors.verticalCenter: parent.verticalCenter
-                    color: Theme.text; font.family: Theme.font; font.pixelSize: 18; selectionColor: Theme.accent; clip: true
+                    x: 62
+                    width: parent.width - 90
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: Theme.text
+                    font.family: Theme.font
+                    font.pixelSize: 20
+                    selectionColor: Theme.accent
+                    selectedTextColor: Theme.onAccent
+                    clip: true
                     onTextChanged: { list.currentIndex = 0; if (text === "#") clipP.running = true }
                     Keys.onEscapePressed: Sys.launcher = false
                     Keys.onDownPressed: list.currentIndex = Math.min(list.currentIndex + 1, list.count - 1)
                     Keys.onUpPressed: list.currentIndex = Math.max(list.currentIndex - 1, 0)
                     Keys.onReturnPressed: win.run(win.results[list.currentIndex])
                     Keys.onEnterPressed: win.run(win.results[list.currentIndex])
-                    Txt { visible: !input.text; text: "Search · = calc · 5 km to mi · > actions · @ windows · # clipboard"; color: Theme.dim; font.pixelSize: 16; width: parent.width }
+                    Txt { visible: !input.text; width: parent.width; text: "Search apps, files, windows…"; font.pixelSize: 20; color: Theme.faint }
                 }
             }
+            Rectangle { width: parent.width; height: 1; color: Theme.border }
             ListView {
                 id: list
-                width: parent.width; height: Math.min(count, 8) * 48; clip: true; interactive: false
+                width: parent.width
+                height: Math.min(count, 7) * 56 + (count > 0 ? 16 : 0)
+                topMargin: 8
+                bottomMargin: 8
+                clip: true
+                interactive: false
                 model: win.results
-                delegate: Rectangle {
+                delegate: Item {
+                    id: row
                     required property var modelData
                     required property int index
-                    width: list.width; height: 48
-                    color: ListView.isCurrentItem ? Theme.raised : "transparent"
+                    readonly property bool cur: ListView.isCurrentItem
+                    width: list.width
+                    height: 56
+                    Rectangle {
+                        x: 8
+                        width: parent.width - 16
+                        height: 52
+                        radius: Theme.rMd
+                        color: row.cur ? Theme.overlay : "transparent"
+                        Behavior on color { ColorAnimation { duration: Motion.fast } }
+                    }
                     Item {
-                        x: 24; width: 24; height: 24; anchors.verticalCenter: parent.verticalCenter
-                        Icon { visible: !!modelData.glyph; anchors.centerIn: parent; name: modelData.glyph || ""; size: 20; color: Theme.accent }
-                        Image { visible: !modelData.glyph; anchors.fill: parent; sourceSize: Qt.size(48, 48); source: modelData.glyph ? "" : Quickshell.iconPath(modelData.icon || "", "application-x-executable") }
+                        x: 24
+                        width: 32
+                        height: 32
+                        anchors.verticalCenter: parent.verticalCenter
+                        Rectangle { visible: !!modelData.glyph; anchors.fill: parent; radius: 10; color: Theme.raised }
+                        Icon { visible: !!modelData.glyph; anchors.centerIn: parent; name: modelData.glyph || ""; size: 18; color: Theme.accentText }
+                        Image { visible: !modelData.glyph; anchors.fill: parent; sourceSize: Qt.size(64, 64); source: modelData.glyph ? "" : Quickshell.iconPath(modelData.icon || "", "application-x-executable") }
                     }
                     Column {
-                        x: 64; width: parent.width - 88; anchors.verticalCenter: parent.verticalCenter
-                        Txt { width: parent.width; text: modelData.title }
-                        Txt { width: parent.width; visible: text !== ""; text: modelData.sub; color: Theme.dim; font.pixelSize: 12 }
+                        x: 72
+                        width: parent.width - 150
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 1
+                        Txt { width: parent.width; variant: "body"; font.weight: Font.Medium; text: modelData.title }
+                        Txt { width: parent.width; visible: text !== ""; variant: "caption"; text: modelData.sub; color: Theme.dim }
                     }
-                    MouseArea { anchors.fill: parent; hoverEnabled: true; onEntered: list.currentIndex = index; onClicked: win.run(modelData) }
+                    Rectangle {
+                        visible: row.cur
+                        anchors.right: parent.right
+                        anchors.rightMargin: 28
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 28
+                        height: 22
+                        radius: 6
+                        color: Theme.raised
+                        border.width: 1
+                        border.color: Theme.border
+                        Txt { anchors.centerIn: parent; variant: "caption"; text: "↵"; color: Theme.dim }
+                    }
+                    HoverHandler { onHoveredChanged: if (hovered) list.currentIndex = row.index }
+                    TapHandler { onTapped: win.run(row.modelData) }
                 }
+            }
+            Rectangle { width: parent.width; height: 1; color: Theme.border }
+            Item {
+                width: parent.width
+                height: 44
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: 24
+                    spacing: 16
+                    Repeater {
+                        model: [["=", "calculate"], [">", "actions"], ["@", "windows"], ["#", "clipboard"]]
+                        Row {
+                            required property var modelData
+                            spacing: 6
+                            Rectangle { width: 20; height: 20; radius: 6; color: Theme.raised; border.width: 1; border.color: Theme.border
+                                Txt { anchors.centerIn: parent; variant: "caption"; text: modelData[0]; color: Theme.dim } }
+                            Txt { variant: "caption"; text: modelData[1]; color: Theme.dim; anchors.verticalCenter: parent.verticalCenter }
+                        }
+                    }
+                }
+                Txt { anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter; variant: "caption"; text: "esc to close"; color: Theme.faint }
             }
         }
     }

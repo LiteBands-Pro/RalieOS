@@ -1,4 +1,9 @@
-# Verification checklists (short)
+# Verification
+Run first (no Arch needed): `tests/run-all.sh`. Then on a real boot:
+- `quickshell` log (`qs log`) has no ERROR lines; no red bar in Hyprland (`hyprctl configerrors` empty); `foot` starts with no warnings
+- layouts at 1280x800, 1920x1080 and a scale-2 monitor: bar islands, dock, launcher, panel, Settings and Welcome all fit; light AND dark; no unstyled strips
+- wallpaper picker shows thumbnails; lock screen and greeter show the default photo
+
 P1/P10  `sudo ./scripts/build.sh` finishes; `ls -lh out/*.iso` < ~2 GB; build log shows `hyprland 0.54.3 OK`
 P2      in session: `./scripts/measure.sh` -> RAM < 500 MB, boot < 15 s, idle CPU < 1%  (`free -m`, `smem -rtk`, `btop`, `perf stat`)
 P3      `python3 tools/build-assets.py /tmp/g` -> 16 themes; open a GTK and a Qt app in dark+light, all 8 accents

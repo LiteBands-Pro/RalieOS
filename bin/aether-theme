@@ -16,6 +16,7 @@ install -m644 "$src/gtk.css" "$c/gtk-3.0/gtk.css"
 install -m644 "$src/gtk.css" "$c/gtk-4.0/gtk.css"
 install -m644 "$src/qt6ct.conf" "$c/qt6ct/colors/aether.conf"
 install -m644 "$src/hypr.conf" "$c/aether/hypr-theme.conf"
+install -m644 "$src/foot.ini" "$c/foot/foot.ini"        # plain [colors] section: valid on every foot version
 [ "$mode" = dark ] && pref=1 || pref=0
 ini="[Settings]
 gtk-application-prefer-dark-theme=$pref

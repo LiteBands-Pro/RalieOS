@@ -2,7 +2,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Greetd
 import QtQuick
-// Aether login screen: runs under `cage` as the greetd greeter. Same flat look and motion as the desktop.
+// Aether login screen: runs under `cage` as the greetd greeter. Photo background, same flat look and motion as the desktop.
 FloatingWindow {
     id: win
     visible: true
@@ -16,25 +16,84 @@ FloatingWindow {
     Connections {
         target: Greetd
         function onAuthMessage(message, error, responseRequired, echoResponse) { if (!responseRequired) Greetd.respond("") }
-        function onAuthFailure(message) { win.err = "Wrong password"; pw.text = ""; Greetd.cancelSession(); win.begin() }
+        function onAuthFailure(message) { win.err = "Wrong password. Try again."; pw.text = ""; Greetd.cancelSession(); win.begin() }
         function onReadyToLaunch() {
             win.stage = "launching"
             Quickshell.execDetached(["sh", "-c", "printf %s '" + user.text.replace(/[^A-Za-z0-9._-]/g, "") + "' > /var/cache/aether-greeter/lastuser"])
             Greetd.launch(["sh", "-c", "command -v start-hyprland >/dev/null && exec start-hyprland || exec Hyprland"], ["XDG_SESSION_TYPE=wayland", "XDG_CURRENT_DESKTOP=Hyprland"], true)
         }
     }
-    Column {
-        anchors.centerIn: parent; spacing: 24; width: 360
+    Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false; source: "file://" + Settings.photo; sourceSize: Qt.size(parent.width, parent.height) }
+    Rectangle { anchors.fill: parent; color: "#0A0C1A"; opacity: 0.45 }
+    Item {
+        id: stack
+        anchors.centerIn: parent
+        width: 360
+        height: 420
         opacity: win.shown ? 1 : 0
         Behavior on opacity { Anim {} }
-        Image { source: "file:///usr/share/aether/brand/aether-mark-256.png"; width: 96; height: 96; sourceSize: Qt.size(256, 256); anchors.horizontalCenter: parent.horizontalCenter }
-        Txt { text: "Welcome"; font.pixelSize: 24; font.bold: true; anchors.horizontalCenter: parent.horizontalCenter }
-        Rectangle { width: parent.width; height: 48; radius: 24; color: Theme.raised; border.width: 2; border.color: user.activeFocus ? Theme.accent : Theme.border
-            TextInput { id: user; anchors.fill: parent; anchors.margins: 14; color: Theme.text; font.family: Theme.font; font.pixelSize: 16; horizontalAlignment: TextInput.AlignHCenter; enabled: win.stage === "user"
-                onAccepted: win.begin(); Txt { visible: !user.text; anchors.centerIn: parent; text: "Username"; color: Theme.dim } } }
-        Rectangle { visible: win.stage !== "user"; width: parent.width; height: 48; radius: 24; color: Theme.raised; border.width: 2; border.color: win.err ? Theme.danger : pw.activeFocus ? Theme.accent : Theme.border
-            TextInput { id: pw; anchors.fill: parent; anchors.margins: 14; echoMode: TextInput.Password; passwordCharacter: "●"; color: Theme.text; font.family: Theme.font; font.pixelSize: 16; horizontalAlignment: TextInput.AlignHCenter
-                onAccepted: { Greetd.respond(text); text = "" } Txt { visible: !pw.text; anchors.centerIn: parent; text: "Password"; color: Theme.dim } } }
-        Txt { text: win.err; color: Theme.danger; anchors.horizontalCenter: parent.horizontalCenter }
+        Rectangle {
+            id: avatar
+            width: 88
+            height: 88
+            radius: 44
+            color: Theme.glass
+            border.width: 1
+            border.color: Theme.glassLine
+            anchors.horizontalCenter: parent.horizontalCenter
+            Image { anchors.centerIn: parent; width: 48; height: 48; sourceSize: Qt.size(128, 128); source: "file:///usr/share/aether/brand/aether-mark-128.png" }
+        }
+        Txt { id: hello; anchors.horizontalCenter: parent.horizontalCenter; anchors.top: avatar.bottom; anchors.topMargin: 20; variant: "heading"; color: Theme.onPhoto; text: win.stage === "user" ? "Welcome" : user.text }
+        Rectangle {
+            id: uField
+            visible: win.stage === "user"
+            anchors.top: hello.bottom
+            anchors.topMargin: 24
+            width: parent.width
+            height: 52
+            radius: 26
+            color: Theme.glass
+            border.width: user.activeFocus ? 2 : 1
+            border.color: user.activeFocus ? Theme.onPhoto : Theme.glassLine
+            TextInput {
+                id: user
+                anchors.fill: parent
+                anchors.margins: 14
+                color: Theme.onPhoto
+                font.family: Theme.font
+                font.pixelSize: 16
+                horizontalAlignment: TextInput.AlignHCenter
+                verticalAlignment: TextInput.AlignVCenter
+                onAccepted: win.begin()
+                Txt { visible: !user.text; anchors.centerIn: parent; text: "Username"; color: Theme.onPhotoDim }
+            }
+        }
+        Rectangle {
+            id: pField
+            visible: win.stage !== "user"
+            anchors.top: hello.bottom
+            anchors.topMargin: 24
+            width: parent.width
+            height: 52
+            radius: 26
+            color: Theme.glass
+            border.width: pw.activeFocus ? 2 : 1
+            border.color: win.err ? Theme.danger : pw.activeFocus ? Theme.onPhoto : Theme.glassLine
+            TextInput {
+                id: pw
+                anchors.fill: parent
+                anchors.margins: 14
+                echoMode: TextInput.Password
+                passwordCharacter: "●"
+                color: Theme.onPhoto
+                font.family: Theme.font
+                font.pixelSize: 16
+                horizontalAlignment: TextInput.AlignHCenter
+                verticalAlignment: TextInput.AlignVCenter
+                onAccepted: { Greetd.respond(text); text = "" }
+                Txt { visible: !pw.text; anchors.centerIn: parent; text: "Password"; color: Theme.onPhotoDim }
+            }
+        }
+        Txt { anchors.horizontalCenter: parent.horizontalCenter; anchors.top: pField.bottom; anchors.topMargin: 16; variant: "label"; text: win.err; color: "#FF9A93" }
     }
 }

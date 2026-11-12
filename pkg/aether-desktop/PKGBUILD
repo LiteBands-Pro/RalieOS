@@ -21,7 +21,12 @@ package() {
   install -d "$d/usr/share/aether/shell" "$d/usr/share/aether/greeter"
   install -m644 shell/*.qml shell/*.js "$g/shell/palette.js" "$g/shell/icons.js" "$d/usr/share/aether/shell/"
   install -m644 greeter/shell.qml greeter/Settings.qml "$d/usr/share/aether/greeter/"
-  for f in Theme.qml Anim.qml Motion.qml Txt.qml palette.js; do install -m644 "$d/usr/share/aether/shell/$f" "$d/usr/share/aether/greeter/$f"; done
+  for f in Theme.qml Anim.qml Motion.qml Txt.qml Elev.qml Icon.qml palette.js icons.js; do install -m644 "$d/usr/share/aether/shell/$f" "$d/usr/share/aether/greeter/$f"; done
+  # wallpaper photos (fetched/validated by tools/fetch-wallpapers.sh before packaging); default.jpg feeds greeter, lock screen, live session
+  install -d "$d/usr/share/backgrounds/aether"
+  install -m644 wallpapers/*.jpg "$d/usr/share/backgrounds/aether/"
+  [ -s wallpapers/DEFAULT ] && ln -sf "$(cat wallpapers/DEFAULT).jpg" "$d/usr/share/backgrounds/aether/default.jpg"
+  install -Dm644 wallpapers/CREDITS.md "$d/usr/share/licenses/$pkgname/WALLPAPER-CREDITS.md"
   # design assets
   cp -r "$g/themes" "$d/usr/share/aether/themes"
   install -d "$d/usr/share/aether/brand"; install -m644 "$g"/logo/*.png "$d/usr/share/aether/brand/"

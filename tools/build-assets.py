@@ -22,7 +22,7 @@ def gtk(p, a):
     c = dict(accent_bg_color=a["hex"], accent_fg_color=a["on"], accent_color=a["hex"],
       window_bg_color=p["bg"], window_fg_color=p["text"], view_bg_color=p["surface"], view_fg_color=p["text"],
       headerbar_bg_color=p["surface"], headerbar_fg_color=p["text"], headerbar_border_color=p["border"],
-      card_bg_color=p["raised"], card_fg_color=p["text"], popover_bg_color=p["raised"], popover_fg_color=p["text"],
+      card_bg_color=p["raised"], card_fg_color=p["text"], popover_bg_color=p["overlay"], popover_fg_color=p["text"],
       dialog_bg_color=p["surface"], dialog_fg_color=p["text"], sidebar_bg_color=p["surface"], sidebar_fg_color=p["text"],
       destructive_bg_color=p["danger"], error_bg_color=p["danger"], success_bg_color=p["ok"], warning_bg_color=p["warn"],
       theme_bg_color=p["bg"], theme_fg_color=p["text"], theme_base_color=p["surface"], theme_text_color=p["text"],
@@ -58,7 +58,7 @@ def hypr(p, a):
                               h(p["danger"]), h(p["bg"]), h(p["raised"]), h(p["text"]), h(p["raised"]), h(p["text"]))
 def variant(out, mode, name, hexv):
     p, a, d = PAL[mode], {"hex": hexv, "on": on(hexv)}, "themes/%s-%s/" % (mode, name)
-    put(out, d+"gtk.css", gtk(p, a)); put(out, d+"qt6ct.conf", qt(p, a)); put(out, d+"hypr.conf", hypr(p, a))
+    put(out, d+"gtk.css", gtk(p, a)); put(out, d+"qt6ct.conf", qt(p, a)); put(out, d+"hypr.conf", hypr(p, a)); put(out, d+"foot.ini", foot_ini(mode))
 
 ICONS = {
  "wifi": "M2 9a15 15 0 0 1 20 0 M5 12.5a10.5 10.5 0 0 1 14 0 M8.5 16a5.5 5.5 0 0 1 7 0 M12 19.5h.01",
@@ -121,20 +121,22 @@ def sounds(out):
     tone(out, "unlock", [(783.99, .1), (1046.5, .22)]); tone(out, "lock", [(1046.5, .1), (783.99, .22)])
     put(out, "sounds/aether/index.theme", "[Sound Theme]\nName=Aether\nComment=Aether OS sounds\nDirectories=stereo\n\n[stereo]\nOutputProfile=stereo\n")
 
-def foot(out):
-    s = "[main]\nfont=%s:size=11\npad=12x12\n\n[cursor]\ncolor=%s %s\n\n" % (T["mono"], PAL["dark"]["bg"][1:], ACC["blue"][1:])
-    for m in ("dark", "light"):
-        a, p = T["ansi"][m], PAL[m]
-        s += "[colors-%s]\nforeground=%s\nbackground=%s\n" % (m, p["text"][1:], p["bg"][1:])
-        s += "".join("regular%d=%s\n" % (i, a[i]) for i in range(8)) + "".join("bright%d=%s\n" % (i, a[i+8]) for i in range(8)) + "\n"
-    put(out, "foot/foot.ini", s)
+def foot_ini(mode):
+    """Plain [main]+[colors] only: valid on every foot release (no [colors-dark], no cursor.color)."""
+    a, p = T["ansi"][mode], PAL[mode]
+    s = "[main]\nfont=%s:size=11\npad=12x12\n\n[colors]\nforeground=%s\nbackground=%s\n" % (T["mono"], p["text"][1:], p["bg"][1:])
+    s += "".join("regular%d=%s\n" % (i, a[i]) for i in range(8)) + "".join("bright%d=%s\n" % (i, a[i+8]) for i in range(8))
+    return s
+def foot(out): put(out, "foot/foot.ini", foot_ini("dark"))
 
 def palette_js(out):
     acc = {k: {"hex": v, "on": on(v), "rgb": rgb(v)} for k, v in ACC.items()}
     js = ".pragma library\nvar tokens = %s;\nvar accents = %s;\nvar palettes = %s;\n" % (
-        json.dumps({k: T[k] for k in ("radius", "space", "stroke", "motion")}), json.dumps(acc), json.dumps(PAL))
+        json.dumps({k: T[k] for k in ("radius", "space", "type", "stroke", "motion")}), json.dumps(acc), json.dumps(PAL))
     js += ('function lum(h){var c=[1,3,5].map(function(i){var v=parseInt(h.substr(i,2),16)/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)});return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2]}\n'
            'function on(h){var l=lum(h);return (l+0.05)/(lum("%s")+0.05)>1.05/(l+0.05)?"%s":"#FFFFFF"}\n'
+           'function mix(a,b,t){var x=[1,3,5].map(function(i){return Math.round(parseInt(a.substr(i,2),16)*(1-t)+parseInt(b.substr(i,2),16)*t)});return "#"+x.map(function(v){return ("0"+v.toString(16)).slice(-2)}).join("").toUpperCase()}\n'
+           'function accentText(h,dark){if(dark)return h;var c=h;for(var i=0;i<10&&(1.05/(lum(c)+0.05))<4.5;i++)c=mix(c,"#000000",0.12);return c}\n'
            'function nearestAccent(r,g,b){var best="blue",bd=1e12;for(var k in accents){var a=accents[k].rgb,d=(a[0]-r)*(a[0]-r)+(a[1]-g)*(a[1]-g)+(a[2]-b)*(a[2]-b);if(d<bd){bd=d;best=k}}return best}\n')
     put(out, "shell/palette.js", js.replace("%s", PAL["dark"]["bg"]))
 

@@ -12,6 +12,7 @@ Singleton {
     property alias accentFromWallpaper: a.accentFromWallpaper
     property alias dock: a.dock
     property alias wallpaper: a.wallpaper
+    property alias wallpaperDim: a.wallpaperDim
     property alias reduceMotion: a.reduceMotion
     property alias blur: a.blur
     property alias sounds: a.sounds
@@ -26,6 +27,8 @@ Singleton {
     property alias widgets: a.widgets
     property alias themer: a.themer
     property alias firstRunDone: a.firstRunDone
+    // photo used by lock screen / greeter even when the wallpaper is set to a flat color
+    readonly property string photo: a.wallpaper.charAt(0) === "/" ? a.wallpaper : "/usr/share/backgrounds/aether/default.jpg"
     property alias pinned: a.pinned
     property alias dockAutohide: a.dockAutohide
     property alias tiling: a.tiling
@@ -42,12 +45,13 @@ Singleton {
         onLoadFailed: err => { if (err === FileViewError.FileNotFound) { writeAdapter(); r.loaded = true } }
         adapter: JsonAdapter {
             id: a
-            property string theme: "auto"
+            property string theme: "dark"
             property string accent: "blue"
             property string accentHex: "#4C8DFF"
             property bool accentFromWallpaper: false
             property string dock: "bottom"
-            property string wallpaper: "horizon"
+            property string wallpaper: "/usr/share/backgrounds/aether/default.jpg"
+            property bool wallpaperDim: true
             property bool reduceMotion: false
             property bool blur: false
             property bool sounds: true
