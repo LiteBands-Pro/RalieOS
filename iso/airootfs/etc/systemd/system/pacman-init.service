@@ -1,0 +1,12 @@
+[Unit]
+Description=Initializes the pacman keyring (Arch + Aether signers)
+After=local-fs.target
+Before=multi-user.target
+ConditionPathExists=!/etc/pacman.d/gnupg/trustdb.gpg
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/pacman-key --init
+ExecStart=/usr/bin/pacman-key --populate archlinux aether
+[Install]
+WantedBy=multi-user.target

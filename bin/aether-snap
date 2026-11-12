@@ -3,6 +3,8 @@
 # Snaps a window into a zone of the monitor's usable area (bar/dock excluded). AETHER_MON picks the monitor.
 set -euo pipefail
 z=${1:?zone}; tgt=${2:+address:$2}; tgt=${tgt:-activewindow}
+# fullscreenstate has no window argument: it acts on the focused window. For an explicit target, focus it first so we never un-fullscreen the wrong window.
+fs=""; [ -n "${2:-}" ] && fs="dispatch focuswindow $tgt ; "
 read -r X Y W H < <(hyprctl -j monitors | jq -r --arg m "${AETHER_MON:-}" '
   .[] | select(if $m == "" then .focused else .name == $m end)
   | (if .transform % 2 == 1 then .height else .width end) as $pw
@@ -14,10 +16,10 @@ case $z in
   q1)     f="0 0 .5 .5" ;; q2)     f=".5 0 .5 .5" ;; q3) f="0 .5 .5 .5" ;; q4) f=".5 .5 .5 .5" ;;
   third1) f="0 0 .3333 1" ;; third2) f=".3333 0 .3334 1" ;; third3) f=".6667 0 .3333 1" ;;
   focus)  f=".15 .1 .7 .8" ;; max) f="0 0 1 1" ;;
-  restore) hyprctl dispatch fullscreenstate 0 0 >/dev/null; exit 0 ;;
+  restore) hyprctl --batch "${fs}dispatch fullscreenstate 0 0" >/dev/null; exit 0 ;;
   tile)    hyprctl dispatch settiled "$tgt" >/dev/null; exit 0 ;;
   *) echo "unknown zone $z" >&2; exit 2 ;;
 esac
 read -r x y w h < <(awk -v X="$X" -v Y="$Y" -v W="$W" -v H="$H" -v G="$G" -v f="$f" 'BEGIN{split(f,a," ");
   printf "%d %d %d %d\n", X+a[1]*W+G, Y+a[2]*H+G, a[3]*W-2*G, a[4]*H-2*G}')
-hyprctl --batch "dispatch fullscreenstate 0 0 ; dispatch setfloating $tgt ; dispatch resizewindowpixel exact $w $h,$tgt ; dispatch movewindowpixel exact $x $y,$tgt" >/dev/null
+hyprctl --batch "${fs}dispatch fullscreenstate 0 0 ; dispatch setfloating $tgt ; dispatch resizewindowpixel exact $w $h,$tgt ; dispatch movewindowpixel exact $x $y,$tgt" >/dev/null

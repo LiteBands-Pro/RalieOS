@@ -1,7 +1,13 @@
 #!/bin/sh
-# Camera kill switch (polkit: allowed for the active local user). off = stop users of /dev/video* and unload uvcvideo.
+# Camera kill switch (polkit: auth_self/auth_admin). off = unload uvcvideo (refuses, loudly, while a process holds the camera).
+# We never `fuser -k` /dev/video*: PipeWire/WirePlumber keep V4L2 nodes open and would be killed with the session audio stack.
 case "$1" in
-  off) fuser -k /dev/video* 2>/dev/null; modprobe -r uvcvideo ;;
+  off)
+    if modprobe -r uvcvideo 2>/dev/null; then exit 0; fi
+    # Module busy: someone is using the camera. Report who (no killing), the caller can retry after the app closes.
+    echo "camera in use; close the applications using it and retry:" >&2
+    for d in /dev/video*; do [ -e "$d" ] && fuser -v "$d" 2>&1 >/dev/null | sed 's/^/  /' >&2; done
+    exit 1 ;;
   on)  modprobe uvcvideo ;;
   status) lsmod | grep -q '^uvcvideo' && echo on || echo off ;;
   *) echo "usage: $0 on|off|status" >&2; exit 2 ;;

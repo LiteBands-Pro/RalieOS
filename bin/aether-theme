@@ -15,6 +15,7 @@ mkdir -p "$c/gtk-3.0" "$c/gtk-4.0" "$c/qt6ct/colors" "$c/aether" "$c/foot"
 install -m644 "$src/gtk.css" "$c/gtk-3.0/gtk.css"
 install -m644 "$src/gtk.css" "$c/gtk-4.0/gtk.css"
 install -m644 "$src/qt6ct.conf" "$c/qt6ct/colors/aether.conf"
+hypr_changed=1; cmp -s "$src/hypr.conf" "$c/aether/hypr-theme.conf" && hypr_changed=0
 install -m644 "$src/hypr.conf" "$c/aether/hypr-theme.conf"
 install -m644 "$src/foot.ini" "$c/foot/foot.ini"        # plain [colors] section: valid on every foot version
 [ "$mode" = dark ] && pref=1 || pref=0
@@ -36,4 +37,5 @@ fixed="Monospace,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
 general="Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
 EOF
 command -v gsettings >/dev/null && gsettings set org.gnome.desktop.interface color-scheme "prefer-$mode" 2>/dev/null || true
-hyprctl reload >/dev/null 2>&1 || true
+[ "$hypr_changed" = 1 ] && { hyprctl reload >/dev/null 2>&1 || true; }
+exit 0

@@ -6,6 +6,12 @@ Rectangle {
     required property var n
     property bool toast: false
     readonly property bool critical: n && n.urgency === NotificationUrgency.Critical
+    // Notification bodies are untrusted. Allowed markup: <b> <i> <u> only; everything else is escaped (so <img>/<a>/<font> render as text).
+    function sanitize(t) {
+        var s = String(t || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        return s.replace(/&lt;(\/?)([biu])&gt;/gi, "<$1$2>")
+    }
+    readonly property string safeBody: n ? sanitize(n.body) : ""
     height: col.implicitHeight + 28
     radius: Theme.rLg - 2
     color: Theme.raised
@@ -34,7 +40,7 @@ Rectangle {
         width: parent.width - 58 - 40
         spacing: 3
         Txt { width: parent.width; variant: "label"; font.weight: Font.DemiBold; text: c.n ? c.n.summary : "" }
-        Txt { visible: text !== ""; width: parent.width; variant: "caption"; text: c.n ? c.n.body : ""; color: Theme.dim; wrapMode: Text.Wrap; maximumLineCount: 4; textFormat: Text.StyledText; elide: Text.ElideRight }
+        Txt { visible: text !== ""; width: parent.width; variant: "caption"; text: c.safeBody; color: Theme.dim; wrapMode: Text.Wrap; maximumLineCount: 4; textFormat: Text.StyledText; elide: Text.ElideRight }
         Row {
             visible: c.n && c.n.actions.length > 0
             topPadding: 6

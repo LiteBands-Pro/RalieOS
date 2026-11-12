@@ -19,7 +19,9 @@ FloatingWindow {
     onVisibleChanged: if (!visible) Sys.settings = false
     property string tab: "appearance"
     property bool nvidia: false
-    function run(c) { Quickshell.execDetached(["sh", "-c", c]) }
+    function run(argv) { Quickshell.execDetached(argv) }
+    // terminal command that stays open on failure so the user can read the error
+    function term(argv) { Quickshell.execDetached(["foot", "-e", "sh", "-c", '"$@" || { rc=$?; echo; echo "Failed (exit $rc). Press Enter to close."; read -r _; }', "sh"].concat(argv)) }
     Process { running: true; command: ["sh", "-c", "lspci 2>/dev/null | grep -qi nvidia && echo 1 || echo 0"]; stdout: StdioCollector { onStreamFinished: win.nvidia = text.trim() === "1" } }
 
     // ---- sidebar
@@ -258,8 +260,8 @@ FloatingWindow {
                         required property var modelData
                         label: modelData.t
                         sub: modelData.d
-                        Btn { height: 34; text: "Install"; onClicked: { win.run("foot -e pkexec aether-module install " + modelData.id); if (modelData.id === "themer") Settings.themer = true } }
-                        Btn { height: 34; text: "Remove"; onClicked: { win.run("foot -e pkexec aether-module remove " + modelData.id); if (modelData.id === "themer") Settings.themer = false } }
+                        Btn { height: 34; text: "Install"; onClicked: { win.term(["pkexec", "aether-module", "install", String(modelData.id)]); if (modelData.id === "themer") Settings.themer = true } }
+                        Btn { height: 34; text: "Remove"; onClicked: { win.term(["pkexec", "aether-module", "remove", String(modelData.id)]); if (modelData.id === "themer") Settings.themer = false } }
                     }
                 }
                 SetRow { label: "Desktop widgets"; sub: "Clock on the wallpaper"; sep: false
@@ -278,14 +280,14 @@ FloatingWindow {
             Card {
                 width: parent.width
                 SetRow { visible: win.nvidia; label: "NVIDIA driver"; sub: "Open kernel modules (Turing and newer)"
-                    Btn { height: 34; primary: true; text: "Install"; onClicked: win.run("foot -e aether-nvidia") } }
-                SetRow { label: "Network connections"; Btn { height: 34; text: "Open"; onClicked: win.run("nm-connection-editor") } }
-                SetRow { label: "Displays & scaling"; Btn { height: 34; text: "Open"; onClicked: win.run("nwg-displays") } }
-                SetRow { label: "Sound devices"; Btn { height: 34; text: "Open"; onClicked: win.run("pavucontrol") } }
-                SetRow { label: "Printers"; Btn { height: 34; text: "Open"; onClicked: win.run("system-config-printer") } }
-                SetRow { label: "Fingerprint"; sub: "Enroll a finger for the lock screen"; Btn { height: 34; text: "Enroll"; onClicked: win.run("foot -e fprintd-enroll") } }
-                SetRow { label: "Firmware updates"; Btn { height: 34; text: "Check"; onClicked: win.run("foot -e sh -c 'fwupdmgr refresh; fwupdmgr update; read -p Done'") } }
-                SetRow { label: "System update"; sub: "Takes a snapshot first"; sep: false; Btn { height: 34; text: "Update"; onClicked: win.run("foot -e aether-update") } }
+                    Btn { height: 34; primary: true; text: "Install"; onClicked: win.term(["aether-nvidia"]) } }
+                SetRow { label: "Network connections"; Btn { height: 34; text: "Open"; onClicked: win.run(["nm-connection-editor"]) } }
+                SetRow { label: "Displays & scaling"; Btn { height: 34; text: "Open"; onClicked: win.run(["nwg-displays"]) } }
+                SetRow { label: "Sound devices"; Btn { height: 34; text: "Open"; onClicked: win.run(["pavucontrol"]) } }
+                SetRow { label: "Printers"; Btn { height: 34; text: "Open"; onClicked: win.run(["system-config-printer"]) } }
+                SetRow { label: "Fingerprint"; sub: "Enroll a finger for the lock screen"; Btn { height: 34; text: "Enroll"; onClicked: win.term(["fprintd-enroll"]) } }
+                SetRow { label: "Firmware updates"; Btn { height: 34; text: "Check"; onClicked: win.term(["sh", "-c", "fwupdmgr refresh; fwupdmgr update"]) } }
+                SetRow { label: "System update"; sub: "Takes a snapshot first"; sep: false; Btn { height: 34; text: "Update"; onClicked: win.term(["aether-update"]) } }
             }
         }
     }

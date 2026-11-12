@@ -13,11 +13,11 @@ strings:
     versionedName:       Aether OS 2026
     shortVersionedName:  Aether 2026
     bootloaderEntryName: Aether OS
-    productUrl:          https://example.org/aether
-    supportUrl:          https://example.org/aether/support
-    knownIssuesUrl:      https://example.org/aether/issues
-    releaseNotesUrl:     https://example.org/aether/notes
-    donateUrl:           https://example.org/aether
+    productUrl:          @AETHER_URL@
+    supportUrl:          @AETHER_URL@/support
+    knownIssuesUrl:      @AETHER_URL@/issues
+    releaseNotesUrl:     @AETHER_URL@/notes
+    donateUrl:           @AETHER_URL@
 images:
     productLogo:         "logo.png"
     productIcon:         "logo.png"

@@ -127,7 +127,7 @@ PanelWindow {
                     TapHandler { onTapped: modelData.kind === "mic" ? Sys.toggleMic() : modelData.kind === "camera" ? Sys.toggleCam() : Sys.killScreen() }
                 }
             }
-            Btn { visible: Sys.snapshotBoot; height: 24; flat: true; icon: "history"; text: "Restore"; anchors.verticalCenter: parent.verticalCenter; onClicked: Sys.sh("pkexec /usr/lib/aether/aether-restore") }
+            Btn { visible: Sys.snapshotBoot; height: 24; flat: true; icon: "history"; text: "Restore"; anchors.verticalCenter: parent.verticalCenter; onClicked: Sys.run(["pkexec", "/usr/lib/aether/aether-restore"]) }
             BarBtn { visible: Sys.dnd; icon: "moon"; tint: Theme.dim; onClicked: Sys.togglePanel("quick") }
             BarBtn { visible: Sys.wifi; icon: "wifi"; onClicked: Sys.togglePanel("net") }
             BarBtn { visible: Sys.bt; icon: "bluetooth"; onClicked: Sys.togglePanel("net") }

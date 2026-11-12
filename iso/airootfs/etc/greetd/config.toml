@@ -6,5 +6,5 @@ command = "cage -s -- qs -p /usr/share/aether/greeter"
 user = "greeter"
 
 [initial_session]
-command = "Hyprland"
+command = "sh -c 'if command -v start-hyprland >/dev/null; then exec start-hyprland; else exec Hyprland; fi'"
 user = "aether"

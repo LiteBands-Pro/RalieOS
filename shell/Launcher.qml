@@ -27,8 +27,8 @@ PanelWindow {
         Sys.launcher = false
         if (it.kind === "app") it.ref.execute()
         else if (it.kind === "win") it.ref.activate()
-        else if (it.kind === "calc") Sys.sh("printf %s '" + it.ref + "' | wl-copy")
-        else if (it.kind === "clip") Sys.sh("cliphist decode " + parseInt(it.ref) + " | wl-copy")
+        else if (it.kind === "calc") Sys.run(["wl-copy", "--", String(it.ref)])
+        else if (it.kind === "clip") Sys.run(["sh", "-c", 'cliphist decode "$1" | wl-copy', "sh", String(parseInt(it.ref))])
         else if (it.kind === "qs") Sys.quick(it.key)
     }
     Process { id: clipP; command: ["cliphist", "list"]; stdout: StdioCollector { onStreamFinished: win.clip = text.split("\n") } }

@@ -10,6 +10,7 @@ Text {
     font.family: Theme.font
     font.pixelSize: spec[0]
     font.weight: spec[1]
+    textFormat: Text.PlainText   // never interpret markup: titles, SSIDs and notification text are untrusted
     elide: Text.ElideRight
     renderType: Text.NativeRendering
 }

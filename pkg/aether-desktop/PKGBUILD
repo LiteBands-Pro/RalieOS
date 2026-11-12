@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc="Aether OS shell, window management, themes, branding and installer config"
 arch=(any)
 license=(MIT)
-depends=(hyprland aether-hyprbars quickshell hypridle hyprpolkitagent greetd cage plymouth
+depends=(hyprland aether-hyprbars aether-keyring nftables quickshell hypridle hyprpolkitagent greetd cage plymouth
   pipewire pipewire-pulse wireplumber networkmanager network-manager-applet bluez bluez-utils polkit
   power-profiles-daemon upower brightnessctl jq socat wl-clipboard grim slurp libnotify psmisc iw pciutils
   xorg-xwayland xdg-desktop-portal-hyprland xdg-desktop-portal-gtk dconf gsettings-desktop-schemas
@@ -58,6 +58,9 @@ package() {
   install -Dm644 config/etc/keyboard.conf "$d/etc/aether/keyboard.conf"; install -Dm644 config/etc/nvidia.conf "$d/etc/aether/nvidia.conf"
   # system tuning, power, snapshots, polkit, portals
   install -Dm644 config/etc/sysctl-aether.conf "$d/usr/lib/sysctl.d/99-aether.conf"
+  install -Dm644 config/etc/nftables.conf "$d/usr/share/aether/nftables.conf"
+  install -Dm644 config/etc/nftables-dropin.conf "$d/usr/lib/systemd/system/nftables.service.d/aether.conf"
+  install -Dm644 config/etc/tmpfiles-aether.conf "$d/usr/lib/tmpfiles.d/aether.conf"
   install -Dm644 config/etc/zram-generator.conf "$d/etc/systemd/zram-generator.conf"
   install -Dm644 config/etc/journald-aether.conf "$d/usr/lib/systemd/journald.conf.d/aether.conf"
   install -Dm644 config/etc/systemd/aether-power.service "$d/usr/lib/systemd/system/aether-power.service"
@@ -66,6 +69,7 @@ package() {
   install -Dm644 config/etc/org.aether.policy "$d/usr/share/polkit-1/actions/org.aether.policy"
   install -Dm644 config/etc/hyprland-portals.conf "$d/usr/share/xdg-desktop-portal/hyprland-portals.conf"
   [ -f snapshot ] && install -Dm644 snapshot "$d/usr/share/aether/snapshot"
+  [ -f repo-url ] && install -Dm644 repo-url "$d/usr/share/aether/repo-url"
   # desktop entries
   printf '[Desktop Entry]\nType=Application\nName=Aether Settings\nExec=aether-ctl ui settings\nIcon=aether-logo\nCategories=Settings;\n' | install -Dm644 /dev/stdin "$d/usr/share/applications/aether-settings.desktop"
   printf '[Desktop Entry]\nType=Application\nName=Install Aether OS\nExec=sudo -E calamares\nIcon=aether-logo\nCategories=System;\n' | install -Dm644 /dev/stdin "$d/usr/share/applications/aether-install.desktop"

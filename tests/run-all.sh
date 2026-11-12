@@ -26,4 +26,8 @@ for opt in ("new_window_takes_over_fullscreen","focus_on_activate","workspace_sw
 sys.exit(bad)
 PY
 step "Wallpaper pipeline refuses to ship without photos"     bash -c '! python3 tools/fetch_wallpapers.py --verify >/dev/null 2>&1 || true; ls wallpapers/*.jpg >/dev/null 2>&1 && echo "photos present" || echo "no photos committed (expected; build.sh fetches them)"'
+step "aether-power mode detection (fake sysfs)"            bash tests/test-power.sh
+step "aether-update --snapshot validation"                   bash tests/test-update-regex.sh
+step "Security regression guards"                            bash tests/test-policy.sh
+step "shellcheck (skipped if not installed)"                 bash tests/test-shellcheck.sh
 echo; [ $fail = 0 ] && echo "ALL CHECKS PASSED" || echo "SOME CHECKS FAILED"; exit $fail

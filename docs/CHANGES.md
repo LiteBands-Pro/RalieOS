@@ -1,4 +1,37 @@
-# Changes in this revision (post first boot)
+# Security & bug-fix pass (unbooted)
+
+**Nothing here was booted, built on Arch, or runtime-tested.** Verified only by `tests/run-all.sh` (QML lint, JS tests, bash syntax, new static/unit tests below). `shellcheck` is not installed in the authoring sandbox: `tests/test-shellcheck.sh` skips (loudly) until it is. See `docs/BOOT-CHECKLIST.md` for everything that needs a real boot/build.
+
+## P0 security
+| # | Change | Why |
+|---|---|---|
+| 1 | `aether-postinstall`: `passwd -l root`; final assertions (no `aether` user, no `/etc/sudoers.d/aether-live`, no greetd `initial_session`, root locked). Failures are logged to stderr/journal as `SECURITY/INSTALL ERROR` and the script **exits 1** after finishing | live-session NOPASSWD sudo + autologin must never ship |
+| 2 | `[aether]` repo is `Required DatabaseRequired` everywhere. `build.sh` generates an ed25519 key in `build/gnupg`, signs every package and the db, adds the key to the **builder host's** keyring (lsign) for mkarchiso, and builds a new `aether-keyring` package (installed by default, populated in postinstall and by `pacman-init`) | `Optional TrustAll` let any repo mirror/MITM push root-run code |
+| 3 | `hypridle.conf`: `lock_cmd = aether-ctl ui lock`, `before_sleep_cmd = loginctl lock-session`, `inhibit_sleep = 3`. `ui lock` is unconditional; `autoLock` only gates the idle listener | suspend with autoLock off used to leave the session unlocked |
+| 4 | `Txt` defaults to `Text.PlainText` (covers every window title, SSID, app name: no raw `Text` items exist). `NotifCard` escapes everything then re-allows only `<b> <i> <u>` | notification/`<img src=file://>` & `<a>` injection |
+| 5 | Camera polkit: `auth_self` (was `yes`); `fuser -k` removed (it killed WirePlumber). `off` now fails with a list of holders if the module is busy | |
+| 6 | Wi-Fi password sent via stdin to `nmcli --ask`, never argv | visible in `/proc/*/cmdline` |
+| 7 | `aether-update --snapshot` validated (`^[0-9]{4}/[0-9]{2}/[0-9]{2}$` + real calendar date); `pacman -Sy --needed archlinux-keyring` before `-Su` | mirrorlist injection via argument; stale-keyring upgrade failures |
+| 8 | hyprbars pinned to commit `d2427d4d…` (v0.57.0) + tree-hash check in `prepare()`; AUR calamares must be pinned via `CALAMARES_AUR_COMMIT` (build refuses otherwise) | see deviations |
+| 9 | `org.aether.module` -> `auth_admin`; `nftables` default-drop inbound (rules in `/usr/share/aether/nftables.conf`, loaded via a drop-in so we don't conflict with the package's `/etc/nftables.conf`), enabled on live + installed; `nullok` removed from `pam.d/aether-lock`; sysctl hardening (kptr_restrict, dmesg_restrict, unprivileged_bpf_disabled, bpf_jit_harden, ptrace_scope=1, protected_*, rp_filter, no redirects/source-route) | |
+
+## P1 bugs
+10 `chown -R 1000:1000` live home (after the last file is written). 11 `aether-module` uses `pacman -Sy --needed --noconfirm`; Settings terminal commands go through `SettingsApp.term()` which keeps the window open on failure. 12 `aether-power`: only `Mains` supplies count; battery only if a Mains exists and none is online; udev rule triggers `auto` on Mains change only. 13 theme applied once at startup (single debounced trigger); `aether-theme` reloads Hyprland only if `hypr-theme.conf` changed. 14 `aether-snapd`: 60 s iteration cap, loop killed + state cleaned on release, monitors queried lazily once per drag (plain clicks fork only `activewindow`+`cursorpos`), tick 60 ms, runtime dir `mktemp -d` 0700 fallback. 15 `start-hyprland` used when present. 16 packages added. 17 initramfs hook order checked (plymouth < encrypt, keymap < encrypt), `FILES=(/crypto_keyfile.bin)`, initramfs chmod 600, `snapper --no-dbus`. 18 tmpfiles entry for `/var/cache/aether-greeter`. 19 `aether-snap` focuses the explicit target before `fullscreenstate` (the dispatcher has no window argument). 20 URLs -> `@AETHER_URL@` substituted at build time from `AETHER_URL`; `pin.env` updated. 21 `pacman-init.service` restored (live). 22 `Sys.run(argv)` replaces string-built `sh -c` (also fixed a shell-injection in the launcher calculator "copy" action: `printf '%s'` built from user input).
+
+## Deviations from the request (please read)
+- **hyprbars checksum:** makepkg cannot checksum git sources, so `sha256sums=(SKIP)` remains for that one source; integrity comes from `#commit=` plus a git **tree-hash** check in `prepare()`. (GitHub's archive tarballs were unreachable from the sandbox, so no tarball sha256 could be computed.)
+- **Upstream has no `hyprland-plugins` tag `v0.54.0`** (tags go 0.53.0 -> 0.55.0), so the old `#tag=v0.54.0` could never have built.
+- **Archive date / Hyprland:** upstream Hyprland is at 0.57.x today, so `ARCHIVE_DATE=2026/11/01`, `HYPRLAND_VER=0.57` (prefix match) and hyprbars v0.57.0. The archive was unreachable here, so the date and the Hyprland version it contains are **unverified**; `build.sh` aborts if they disagree. The config was hand-verified only on 0.54.x: binds/windowrules/plugin options may need changes on 0.57.
+- **AUR calamares commit** could not be looked up (AUR unreachable): `CALAMARES_AUR_COMMIT` must be provided and reviewed by you.
+- `aether-postinstall` exits non-zero when an assertion fails (stricter than "log loudly"): Calamares will show the failure.
+- Host keyring: `build.sh` locally signs the repo key into the build host's pacman keyring. Remove with `pacman-key --delete <fpr>` when done.
+
+## New tests (all in `tests/run-all.sh`)
+`test-power.sh` (fake sysfs, 8 topologies), `test-update-regex.sh` (accept/reject incl. injection and impossible dates), `test-policy.sh` (grep guards: no TrustAll/nullok/fuser -k/example.org, plain-text default, argv-only calls, pin consistency, packages, NotifCard sanitizer under node), `test-shellcheck.sh` (skips without shellcheck).
+
+---
+# Previous revision (post first boot)
+
 
 ## What was and was NOT tested
 Tested here (`tests/run-all.sh`, all passing): custom QML static lint (36 files; self-tested on a known-bad fixture), WCAG contrast for both themes x 8 accents,

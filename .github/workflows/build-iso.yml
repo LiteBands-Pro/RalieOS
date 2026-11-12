@@ -1,0 +1,19 @@
+name: build-iso
+on:
+  workflow_dispatch:
+    inputs:
+      calamares_commit: { description: "Reviewed AUR calamares commit (40 hex)", required: true }
+      aether_url: { description: "Public URL for os-release/branding", required: false }
+jobs:
+  iso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (Arch container, archiso)
+        env:
+          CALAMARES_AUR_COMMIT: ${{ inputs.calamares_commit }}
+          AETHER_URL: ${{ inputs.aether_url }}
+        run: ./scripts/build-container.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: aether-os-iso, path: "out/*" }

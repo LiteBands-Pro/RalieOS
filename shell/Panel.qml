@@ -50,12 +50,16 @@ PanelWindow {
         id: conn
         property bool sec: false
         property string ssid: ""
-        onExited: code => { if (code !== 0 && sec) win.pwFor = ssid; else { win.pwFor = ""; scan.running = true } }
+        property string pending: ""     // password lives only in memory and is fed via stdin: never in argv (visible in /proc/*/cmdline)
+        stdinEnabled: true
+        onStarted: { if (pending !== "") write(pending + "\n"); pending = "" }
+        onExited: code => { pending = ""; if (code !== 0 && sec) win.pwFor = ssid; else { win.pwFor = ""; scan.running = true } }
     }
     function connect(ssid, sec, pw) {
         conn.ssid = ssid
         conn.sec = sec
-        conn.command = pw ? ["nmcli", "dev", "wifi", "connect", ssid, "password", pw] : ["nmcli", "dev", "wifi", "connect", ssid]
+        conn.pending = pw || ""
+        conn.command = pw ? ["nmcli", "--ask", "dev", "wifi", "connect", ssid] : ["nmcli", "dev", "wifi", "connect", ssid]
         conn.running = true
     }
     readonly property int vol: Sys.sink && Sys.sink.audio ? Math.round(Sys.sink.audio.volume * 100) : 0
@@ -156,7 +160,7 @@ PanelWindow {
                     Btn { width: (parent.width - 24) / 4; icon: "layout"; onClicked: { Sys.closeAll(); Sys.layouts = true } }
                     Btn { width: (parent.width - 24) / 4; icon: "sliders"; onClicked: { Sys.closeAll(); Sys.settings = true } }
                     Btn { width: (parent.width - 24) / 4; icon: "lock"; onClicked: { Sys.closeAll(); Sys.locked = true } }
-                    Btn { width: (parent.width - 24) / 4; icon: "power"; onClicked: Sys.sh("systemctl poweroff") }
+                    Btn { width: (parent.width - 24) / 4; icon: "power"; onClicked: Sys.run(["systemctl", "poweroff"]) }
                 }
             }
         }

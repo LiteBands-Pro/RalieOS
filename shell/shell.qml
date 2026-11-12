@@ -21,12 +21,19 @@ ShellRoot {
     LazyLoader { active: Settings.loaded && !Settings.firstRunDone; Welcome {} }
     Lock {}
 
-    // Apply GTK/Qt/Hyprland theme files whenever mode or accent changes.
+    // Apply GTK/Qt/Hyprland theme files when mode/accent change, and once at startup (settings loaded).
+    // One debounced trigger: loading settings changes the key AND flips `loaded`, which used to run aether-theme twice.
     QtObject {
+        id: themeApply
         readonly property string key: (Theme.dark ? "dark " : "light ") + (Settings.accent === "custom" ? Settings.accentHex : Settings.accent)
-        onKeyChanged: if (Settings.loaded) Quickshell.execDetached(["aether-theme"].concat(key.split(" ")))
+        readonly property bool ready: Settings.loaded
+        onKeyChanged: debounce.restart()
+        onReadyChanged: debounce.restart()
+        readonly property Timer debounce: Timer {
+            interval: 150
+            onTriggered: if (Settings.loaded) Quickshell.execDetached(["aether-theme"].concat(themeApply.key.split(" ")))
+        }
     }
-    Connections { target: Settings; function onLoadedChanged() { if (Settings.loaded) Quickshell.execDetached(["aether-theme"].concat(((Theme.dark ? "dark " : "light ") + (Settings.accent === "custom" ? Settings.accentHex : Settings.accent)).split(" "))) } }
 
     IpcHandler { target: "ui"
         function launcher(): void { Sys.toggle("launcher") }
@@ -38,7 +45,7 @@ ShellRoot {
         function settings(): void { Sys.settings = true }
         function next(): void { Sys.switchStep(1) }
         function prev(): void { Sys.switchStep(-1) }
-        function lock(): void { Sys.locked = true }
+        function lock(): void { Sys.locked = true }       // unconditional: lock_cmd / before_sleep / Super+L
     }
     IpcHandler { target: "session"
         function idle(): void { if (Settings.autoLock) Sys.locked = true }

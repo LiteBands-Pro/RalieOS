@@ -1,7 +1,13 @@
 # Maintainer: Aether OS
 # hyprbars must be compiled against the exact Hyprland headers it will load into (plugin ABI hash).
-_hlver=0.54.3
-_ref=v0.54.0
+# NOTE: upstream hyprland-plugins has no v0.54.0 tag (0.53.0 -> 0.55.0), so the old `#tag=v0.54.0` could not resolve.
+# Integrity: makepkg cannot checksum git sources (hence SKIP), so the pin is the immutable commit, and prepare()
+# additionally verifies HEAD and the git *tree* hash (a content checksum of every file) before anything is built.
+# scripts/build.sh rewrites _hlver to the Hyprland version found in the pinned archive snapshot.
+_hlver=0.57.2
+_ref=v0.57.0
+_commit=d2427d4d15b36df40468f5a58bbd67cdba19835d
+_tree=b09b1a2e8d2e7bab5ebfd850dbc2c66fca22a43b
 pkgname=aether-hyprbars
 pkgver=$_hlver
 pkgrel=1
@@ -11,8 +17,13 @@ url="https://github.com/hyprwm/hyprland-plugins"
 license=(BSD-3-Clause)
 depends=("hyprland=$_hlver")
 makedepends=(git meson ninja cmake pkgconf hyprland)
-source=("hyprland-plugins::git+https://github.com/hyprwm/hyprland-plugins.git#tag=$_ref")
-sha256sums=(SKIP)
+source=("hyprland-plugins::git+https://github.com/hyprwm/hyprland-plugins.git#commit=$_commit")
+sha256sums=(SKIP)   # git source: pinned by #commit + tree-hash check in prepare()
+prepare() {
+  cd hyprland-plugins
+  [ "$(git rev-parse HEAD)" = "$_commit" ] || { echo "hyprland-plugins HEAD != pinned commit"; return 1; }
+  [ "$(git rev-parse 'HEAD^{tree}')" = "$_tree" ] || { echo "hyprland-plugins tree hash mismatch (source tampered?)"; return 1; }
+}
 build() {
   cd hyprland-plugins/hyprbars
   meson setup build --buildtype=release

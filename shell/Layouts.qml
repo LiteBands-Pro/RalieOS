@@ -50,7 +50,7 @@ PanelWindow {
                                 x: 4 + modelData.x * 120; y: 4 + modelData.y * 72; width: modelData.w * 120 - 4; height: modelData.h * 72 - 4
                                 radius: 4; color: za.containsMouse ? Theme.accent : Theme.overlay
                                 Behavior on color { ColorAnimation { duration: Motion.fast } }
-                                MouseArea { id: za; anchors.fill: parent; hoverEnabled: true; onClicked: { Sys.layouts = false; Sys.sh("aether-snap " + modelData.c) } }
+                                MouseArea { id: za; anchors.fill: parent; hoverEnabled: true; onClicked: { Sys.layouts = false; Sys.run(["aether-snap", String(modelData.c)]) } }
                             }
                         }
                     }

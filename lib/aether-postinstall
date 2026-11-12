@@ -3,6 +3,12 @@
 set -uo pipefail
 log() { echo "[aether-postinstall] $*"; }
 
+problems=0
+bad() { problems=$((problems + 1)); echo "[aether-postinstall] !!!!!! SECURITY/INSTALL ERROR: $*" >&2; logger -p user.crit -t aether-postinstall "$*" 2>/dev/null || true; }
+
+# 0. root must not have a usable password (Calamares: setRootPassword=false; this makes it explicit). Admin = wheel + sudo.
+passwd -l root >/dev/null 2>&1 || bad "could not lock root account"
+
 # 1. strip live-session bits
 userdel -r aether 2>/dev/null || true
 rm -f /etc/sudoers.d/aether-live /etc/systemd/system/getty@tty1.service.d/autologin.conf
@@ -18,13 +24,21 @@ fallback_options="-S autodetect"
 EOF
 
 # 2. pacman: keys + pinned Arch Archive snapshot (see /etc/aether/snapshot, moved by `aether-update --snapshot`)
-pacman-key --init && pacman-key --populate archlinux
+rm -rf /etc/pacman.d/gnupg
+pacman-key --init && pacman-key --populate archlinux aether || bad "pacman keyring init/populate failed (is aether-keyring installed?)"
 snap=$(cat /usr/share/aether/snapshot 2>/dev/null || echo "")
 install -d /etc/aether
 [ -n "$snap" ] && { echo "$snap" > /etc/aether/snapshot
   echo "Server = https://archive.archlinux.org/repos/$snap/\$repo/os/\$arch" > /etc/pacman.d/mirrorlist; }
 sed -i '/^\[aether\]/,/^$/d' /etc/pacman.conf          # live ISO used a local file:// repo
-printf '\n[aether]\nSigLevel = Optional TrustAll\n# Host the [aether] repo and set Server here to receive Aether package updates:\n#Server = https://YOUR-HOST/aether/$arch\n' >> /etc/pacman.conf
+# [aether] is signature-checked (packages AND db). The key comes from the aether-keyring package, never TrustAll.
+repo=$(cat /usr/share/aether/repo-url 2>/dev/null || true)
+if [ -n "$repo" ]; then
+  printf '\n[aether]\nSigLevel = Required DatabaseRequired\nServer = %s\n' "$repo" >> /etc/pacman.conf
+else
+  printf '\n# Host the signed [aether] repo, then uncomment (keep SigLevel as is):\n#[aether]\n#SigLevel = Required DatabaseRequired\n#Server = https://YOUR-HOST/aether/$arch\n' >> /etc/pacman.conf
+fi
+grep -qi 'Trust[A]ll' /etc/pacman.conf && bad "pacman.conf still disables signature checking"
 
 # 3. keyboard layout for Hyprland, from what the installer wrote
 x11=/etc/X11/xorg.conf.d/00-keyboard.conf
@@ -41,14 +55,38 @@ setg GRUB_TIMEOUT 2; setg GRUB_THEME '"/boot/grub/themes/aether/theme.txt"'; set
 setg GRUB_DISTRIBUTOR '"Aether OS"'; setg GRUB_GFXMODE auto; setg GRUB_GFXPAYLOAD_LINUX keep
 
 # 5. initramfs: Plymouth + (optional) LUKS + overlayfs hook so snapshots boot read-write in RAM
+# Busybox init: `plymouth` must precede `encrypt` (Plymouth then draws the passphrase prompt; the old plymouth-encrypt hook no longer exists).
+# keyboard+keymap must precede `encrypt` so the passphrase is typed on the right layout.
 hooks="base udev plymouth autodetect microcode modconf kms keyboard keymap consolefont block"
-grep -q cryptdevice "$g" && hooks="$hooks encrypt"
+luks=0
+grep -q cryptdevice "$g" && luks=1
+[ -f /crypto_keyfile.bin ] && luks=1                        # Calamares luksbootkeyfile
+[ "$luks" = 1 ] && hooks="$hooks encrypt"
 hooks="$hooks filesystems fsck"; findmnt -no FSTYPE / | grep -q btrfs && hooks="$hooks grub-btrfs-overlayfs"
 sed -i "s|^HOOKS=.*|HOOKS=($hooks)|" /etc/mkinitcpio.conf
+if [ "$luks" = 1 ]; then
+  pos() { local i=0 h; for h in $hooks; do [ "$h" = "$1" ] && { echo $i; return; }; i=$((i + 1)); done; echo -1; }
+  [ "$(pos plymouth)" -ge 0 ] && [ "$(pos plymouth)" -lt "$(pos encrypt)" ] && [ "$(pos keymap)" -lt "$(pos encrypt)" ] || bad "initramfs hook order wrong for LUKS: $hooks"
+  if [ -f /crypto_keyfile.bin ]; then
+    chmod 600 /crypto_keyfile.bin
+    grep -q '^FILES=.*crypto_keyfile.bin' /etc/mkinitcpio.conf || {
+      if grep -q '^FILES=' /etc/mkinitcpio.conf; then sed -i 's|^FILES=(\(.*\))|FILES=(\1 /crypto_keyfile.bin)|' /etc/mkinitcpio.conf
+      else echo 'FILES=(/crypto_keyfile.bin)' >> /etc/mkinitcpio.conf; fi; }
+    grep -q '^FILES=.*crypto_keyfile.bin' /etc/mkinitcpio.conf || bad "FILES=(/crypto_keyfile.bin) not set: LUKS will prompt twice"
+  fi
+fi
 plymouth-set-default-theme aether 2>/dev/null || true
-mkinitcpio -P
+mkinitcpio -P || bad "mkinitcpio failed"
+chmod 600 /boot/initramfs-linux*.img 2>/dev/null || true    # images may embed the LUKS keyfile
 
 # 6. snapshots (Btrfs only), then final GRUB config
 /usr/lib/aether/aether-setup-snapshots || log "snapshots skipped"
 grub-mkconfig -o /boot/grub/grub.cfg
+
+# 7. final assertions: nothing from the live session may survive into the installed system
+id aether >/dev/null 2>&1                                  && bad "live user 'aether' still exists"
+[ -e /etc/sudoers.d/aether-live ]                          && bad "/etc/sudoers.d/aether-live still exists (passwordless sudo!)"
+grep -qs '^\[initial_session\]' /etc/greetd/config.toml    && bad "greetd autologin (initial_session) still enabled"
+[ "$(passwd -S root 2>/dev/null | awk '{print $2}')" = L ] || bad "root account is not locked"
+if [ "$problems" -gt 0 ]; then echo "[aether-postinstall] FINISHED WITH $problems PROBLEM(S): do not use this install" >&2; exit 1; fi
 log done

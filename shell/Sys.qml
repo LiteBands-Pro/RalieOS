@@ -30,7 +30,8 @@ Singleton {
     function switchStep(d) { if (!switcher) { closeAll(); switchIdx = d > 0 ? 1 : -1; switcher = true } else switchIdx += d }
     function toggle(k) { var v = !r[k]; closeAll(); r[k] = v }
     function togglePanel(k) { if (Date.now() - lastClear < 250) return; var v = panel === k ? "" : k; closeAll(); panel = v; if (v) refresh() }
-    function sh(cmd) { Quickshell.execDetached(["sh", "-c", cmd]) }
+    function sh(cmd) { Quickshell.execDetached(["sh", "-c", cmd]) }      // only for constant strings; build untrusted input into argv via run()
+    function run(argv) { Quickshell.execDetached(argv) }
     function sfx(n) { if (Settings.sounds) Quickshell.execDetached(["pw-play", "/usr/share/sounds/aether/stereo/" + n + ".wav"]) }
     function mins(s) { var p = s.split(":"); return parseInt(p[0]) * 60 + parseInt(p[1] || 0) }
 
@@ -49,7 +50,7 @@ Singleton {
     }
 
     // ---- focus modes
-    function setFocus(m) { Settings.focus = m; sh("powerprofilesctl set " + ({ off: "balanced", work: "balanced", gaming: "performance", quiet: "power-saver" }[m] || "balanced")); profile = ({ off: "balanced", work: "balanced", gaming: "performance", quiet: "power-saver" }[m] || "balanced") }
+    function setFocus(m) { Settings.focus = m; var pp = ({ off: "balanced", work: "balanced", gaming: "performance", quiet: "power-saver" }[m] || "balanced"); run(["powerprofilesctl", "set", pp]); profile = pp }
     function applyHypr() {
         var f = Settings.focus
         var c = ["keyword animations:enabled " + (Settings.reduceMotion || f === "gaming" ? 0 : 1),
@@ -57,7 +58,8 @@ Singleton {
         if (f === "gaming") c.push("keyword general:gaps_in 0", "keyword general:gaps_out 0", "keyword decoration:rounding 0", "keyword decoration:shadow:enabled 0")
         else if (f === "work") c.push("keyword general:gaps_out 4")
         else if (f === "quiet") c.push("keyword general:gaps_out 24")
-        sh("aether-windows-conf " + (Settings.tiling ? "tiling" : "floating") + " " + Settings.focusMode + " " + Settings.titleButtons + " >/dev/null; hyprctl reload >/dev/null; hyprctl --batch '" + c.join(" ; ") + "' >/dev/null")
+        run(["sh", "-c", 'aether-windows-conf "$1" "$2" "$3" >/dev/null; hyprctl reload >/dev/null; hyprctl --batch "$4" >/dev/null', "sh",
+             Settings.tiling ? "tiling" : "floating", String(Settings.focusMode), String(Settings.titleButtons), c.join(" ; ")])
     }
     Connections {
         target: Settings
@@ -119,13 +121,13 @@ Singleton {
     property bool camBlocked: false
     readonly property bool bt: Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.enabled : false
     function toggleBt() { if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled }
-    function toggleWifi() { wifi = !wifi; sh("nmcli radio wifi " + (wifi ? "on" : "off")) }
-    function setProfile(p) { profile = p; sh("powerprofilesctl set " + p) }
+    function toggleWifi() { wifi = !wifi; run(["nmcli", "radio", "wifi", wifi ? "on" : "off"]) }
+    function setProfile(p) { profile = p; run(["powerprofilesctl", "set", p]) }
     function setBright(p) { bright = p; bTimer.restart() }
-    Timer { id: bTimer; interval: 120; onTriggered: r.sh("brightnessctl -q set " + r.bright + "%") }
-    function toggleMic() { micMuted = !micMuted; sh("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ " + (micMuted ? 1 : 0)) }
-    function toggleCam() { camBlocked = !camBlocked; sh("pkexec /usr/lib/aether/aether-camera " + (camBlocked ? "off" : "on")) }
-    function killScreen() { sh("systemctl --user restart xdg-desktop-portal-hyprland") }
+    Timer { id: bTimer; interval: 120; onTriggered: r.run(["brightnessctl", "-q", "set", Math.round(r.bright) + "%"]) }
+    function toggleMic() { micMuted = !micMuted; run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", micMuted ? "1" : "0"]) }
+    function toggleCam() { camBlocked = !camBlocked; run(["pkexec", "/usr/lib/aether/aether-camera", camBlocked ? "off" : "on"]) }
+    function killScreen() { run(["systemctl", "--user", "restart", "xdg-desktop-portal-hyprland"]) }
     function refresh() { qWifi.running = true; qBr.running = true; qPp.running = true; qMic.running = true; qCam.running = true }
     Process { id: qWifi; command: ["nmcli", "radio", "wifi"]; stdout: StdioCollector { onStreamFinished: r.wifi = text.trim() === "enabled" } }
     Process { id: qBr; command: ["sh", "-c", "brightnessctl -m | cut -d, -f4 | tr -d %"]; stdout: StdioCollector { onStreamFinished: { var v = parseInt(text); if (!isNaN(v)) r.bright = v } } }

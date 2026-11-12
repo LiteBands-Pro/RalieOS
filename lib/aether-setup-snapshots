@@ -19,4 +19,4 @@ GRUB_BTRFS_SHOW_SNAPSHOTS_FOUND="false"
 GRUB_BTRFS_TITLE_FORMAT=("date" "snapshot" "type" "description")
 GRUB_BTRFS_SNAPSHOT_KERNEL_PARAMETERS="rd.live.overlay.overlayfs=1"
 EOF
-snapper -c root create -c number -d "Aether initial install" 2>/dev/null || true
+snapper --no-dbus -c root create -c number -d "Aether initial install" 2>/dev/null || true

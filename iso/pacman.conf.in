@@ -11,5 +11,5 @@ Include = @MIRRORLIST@
 Include = @MIRRORLIST@
 
 [aether]
-SigLevel = Optional TrustAll
+SigLevel = Required DatabaseRequired
 Server = file://@REPO@/$arch
