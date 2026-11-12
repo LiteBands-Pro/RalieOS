@@ -1,13 +1,13 @@
 # Maintainer: Aether OS
 # hyprbars must be compiled against the exact Hyprland headers it will load into (plugin ABI hash).
-# NOTE: upstream hyprland-plugins has no v0.54.0 tag (0.53.0 -> 0.55.0), so the old `#tag=v0.54.0` could not resolve.
+# NOTE: upstream hyprland-plugins has no v0.54.0 tag (0.53.0 -> 0.55.0). The commit below is the one upstream's own hyprpm.toml pins for Hyprland 0.54.0-0.54.3.
 # Integrity: makepkg cannot checksum git sources (hence SKIP), so the pin is the immutable commit, and prepare()
 # additionally verifies HEAD and the git *tree* hash (a content checksum of every file) before anything is built.
 # scripts/build.sh rewrites _hlver to the Hyprland version found in the pinned archive snapshot.
-_hlver=0.57.2
-_ref=v0.57.0
-_commit=d2427d4d15b36df40468f5a58bbd67cdba19835d
-_tree=b09b1a2e8d2e7bab5ebfd850dbc2c66fca22a43b
+_hlver=0.54.3
+_ref=6acc0738
+_commit=6acc0738f298f5efe40a99db2c12449112d65633
+_tree=39dd3142eb64f2ceef2cc233af0fa2b7ab5cbfdb
 pkgname=aether-hyprbars
 pkgver=$_hlver
 pkgrel=1

@@ -24,7 +24,7 @@ save() {
         else {x: $c.at[0], y: $c.at[1], w: $c.size[0], h: $c.size[1], mon: $mon, max: false} end))' "$gf" > "$tmp" && mv "$tmp" "$gf" || rm -f "$tmp"
 }
 on_open() {  # $1 addr(no 0x) $2 class  $3 parent addr (previous active window)
-  local a="0x$1" cls="${2,,}" parent="$3" c n ux uy uw uh x y w h sv
+  local a="0x$1" cls="${2,,}" parent="$3" c n x y w h sv
   sleep 0.2
   c=$(client "$a"); [ -n "$c" ] || return
   jq -e '.floating' <<<"$c" >/dev/null || return          # tiling mode: leave alone
@@ -53,7 +53,7 @@ daemon() {
   socat -U - "UNIX-CONNECT:$sock" | while IFS= read -r line; do
     ev=${line%%>>*}; data=${line#*>>}
     case $ev in
-      openwindow)  IFS=, read -r a ws cls title <<<"$data"; ( on_open "$a" "$cls" "$cur" ) & ;;
+      openwindow)  IFS=, read -r a _ cls _ <<<"$data"; ( on_open "$a" "$cls" "$cur" ) & ;;
       activewindowv2) prev=$cur; cur=$data; [ -n "$prev" ] && [ "$prev" != "$cur" ] && ( save "$prev" ) & ;;
       fullscreen|changefloatingmode) [ -n "$cur" ] && ( save "$cur" ) & ;;
       monitorremoved|monitoraddedv2|configreloaded) ( sleep 0.6; aether-rescue ) & ;;

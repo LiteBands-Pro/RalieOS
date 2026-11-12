@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # aether-power mode detection against fake /sys/class/power_supply trees (no root, nothing written to /sys).
-set -u; cd "$(dirname "$0")/.."; fail=0
+set -u; cd "$(dirname "$0")/.." || exit 1; fail=0
 t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 mk() { mkdir -p "$t/$1/$2"; echo "$3" > "$t/$1/$2/type"; [ -n "${4:-}" ] && echo "$4" > "$t/$1/$2/online"; return 0; }
 check() { local name=$1 want=$2 got; got=$(AETHER_PS_DIR="$t/$name" AETHER_DRY_RUN=1 bash lib/aether-power auto)

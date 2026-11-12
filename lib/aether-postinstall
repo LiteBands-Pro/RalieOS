@@ -89,4 +89,4 @@ id aether >/dev/null 2>&1                                  && bad "live user 'ae
 grep -qs '^\[initial_session\]' /etc/greetd/config.toml    && bad "greetd autologin (initial_session) still enabled"
 [ "$(passwd -S root 2>/dev/null | awk '{print $2}')" = L ] || bad "root account is not locked"
 if [ "$problems" -gt 0 ]; then echo "[aether-postinstall] FINISHED WITH $problems PROBLEM(S): do not use this install" >&2; exit 1; fi
-log done
+log "done"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Static regression guards for the security fixes (see docs/CHANGES.md). Pure grep: runs anywhere.
-set -u; cd "$(dirname "$0")/.."; fail=0
+set -u; cd "$(dirname "$0")/.." || exit 1; fail=0
 no()  { local pat=$1; shift; if grep -rnE -- "$pat" "$@" 2>/dev/null | grep -v '^[^:]*:[0-9]*:\s*#'; then echo "FAIL: forbidden /$pat/"; fail=1; fi; }
 yes() { local pat=$1 f=$2; grep -qE -- "$pat" "$f" || { echo "FAIL: $f missing /$pat/"; fail=1; }; }
 no 'TrustAll' iso lib scripts pkg config
@@ -9,7 +9,8 @@ no 'fuser +-k' lib bin
 no 'example\.org' os-release iso calamares config lib scripts pkg
 no 'password", *pw|"password"' shell/Panel.qml
 no 'Sys\.sh\(|win\.run\("' shell/Launcher.qml shell/Layouts.qml shell/Bar.qml shell/SettingsApp.qml shell/Panel.qml
-no 'StyledText' $(ls shell/*.qml | grep -v NotifCard.qml)
+# shellcheck disable=SC2046  # intentional: file list is split into arguments
+no 'StyledText' $(for f in shell/*.qml; do [ "$f" = shell/NotifCard.qml ] || printf '%s ' "$f"; done)
 yes 'textFormat: Text.PlainText' shell/Txt.qml
 yes 'passwd -l root' lib/aether-postinstall
 yes 'Required DatabaseRequired' iso/pacman.conf.in

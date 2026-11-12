@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One gate for everything that can run without Arch/Hyprland/Quickshell. Exit 1 on any failure.
-set -uo pipefail; cd "$(dirname "$0")/.."; fail=0
+set -uo pipefail; cd "$(dirname "$0")/.." || exit 1; fail=0
 step() { printf '\n== %s\n' "$1"; shift; "$@" || { echo "FAILED: $1"; fail=1; }; }
 step "QML static lint (36 files; stand-in for qmllint)"      python3 tools/qml-lint.py
 step "QML lint self-test (bad fixture must fail)"            bash -c '! python3 tools/qml-lint.py tests/qml-lint >/dev/null 2>&1 || false; python3 - <<PY

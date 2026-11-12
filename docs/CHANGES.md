@@ -12,7 +12,7 @@
 | 5 | Camera polkit: `auth_self` (was `yes`); `fuser -k` removed (it killed WirePlumber). `off` now fails with a list of holders if the module is busy | |
 | 6 | Wi-Fi password sent via stdin to `nmcli --ask`, never argv | visible in `/proc/*/cmdline` |
 | 7 | `aether-update --snapshot` validated (`^[0-9]{4}/[0-9]{2}/[0-9]{2}$` + real calendar date); `pacman -Sy --needed archlinux-keyring` before `-Su` | mirrorlist injection via argument; stale-keyring upgrade failures |
-| 8 | hyprbars pinned to commit `d2427d4d…` (v0.57.0) + tree-hash check in `prepare()`; AUR calamares must be pinned via `CALAMARES_AUR_COMMIT` (build refuses otherwise) | see deviations |
+| 8 | hyprbars pinned to commit `6acc0738…` (upstream's hyprpm pin for Hyprland 0.54.x) + tree-hash check in `prepare()`; AUR calamares must be pinned via `CALAMARES_AUR_COMMIT` (build refuses otherwise) | see deviations |
 | 9 | `org.aether.module` -> `auth_admin`; `nftables` default-drop inbound (rules in `/usr/share/aether/nftables.conf`, loaded via a drop-in so we don't conflict with the package's `/etc/nftables.conf`), enabled on live + installed; `nullok` removed from `pam.d/aether-lock`; sysctl hardening (kptr_restrict, dmesg_restrict, unprivileged_bpf_disabled, bpf_jit_harden, ptrace_scope=1, protected_*, rp_filter, no redirects/source-route) | |
 
 ## P1 bugs
@@ -21,7 +21,7 @@
 ## Deviations from the request (please read)
 - **hyprbars checksum:** makepkg cannot checksum git sources, so `sha256sums=(SKIP)` remains for that one source; integrity comes from `#commit=` plus a git **tree-hash** check in `prepare()`. (GitHub's archive tarballs were unreachable from the sandbox, so no tarball sha256 could be computed.)
 - **Upstream has no `hyprland-plugins` tag `v0.54.0`** (tags go 0.53.0 -> 0.55.0), so the old `#tag=v0.54.0` could never have built.
-- **Archive date / Hyprland:** upstream Hyprland is at 0.57.x today, so `ARCHIVE_DATE=2026/11/01`, `HYPRLAND_VER=0.57` (prefix match) and hyprbars v0.57.0. The archive was unreachable here, so the date and the Hyprland version it contains are **unverified**; `build.sh` aborts if they disagree. The config was hand-verified only on 0.54.x: binds/windowrules/plugin options may need changes on 0.57.
+- **Archive date / Hyprland:** the project targets Hyprland **0.54.x** (the version the config was verified on): `HYPRLAND_VER=0.54` (prefix match, Hyprland 0.54.3 was tagged 2026-03-27, 0.55.0 on 2026-05-09), `ARCHIVE_DATE=2026/05/01` and the hyprbars commit upstream pins for 0.54.0-0.54.3. The Arch archive was unreachable when this was set, so the date is **unverified**; `build.sh` aborts if the snapshot's `hyprland` does not start with `0.54`.
 - **AUR calamares commit** could not be looked up (AUR unreachable): `CALAMARES_AUR_COMMIT` must be provided and reviewed by you.
 - `aether-postinstall` exits non-zero when an assertion fails (stricter than "log loudly"): Calamares will show the failure.
 - Host keyring: `build.sh` locally signs the repo key into the build host's pacman keyring. Remove with `pacman-key --delete <fpr>` when done.

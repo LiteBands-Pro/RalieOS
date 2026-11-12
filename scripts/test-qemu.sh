@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2054  # commas are QEMU option syntax, not array separators
 # Boot the ISO in QEMU. usage: test-qemu.sh [uefi|bios] [path.iso]   (virtio-gpu + 3D for Hyprland)
 set -euo pipefail
 mode=${1:-uefi}; iso=${2:-$(ls -t "$(dirname "$0")"/../out/aether-*.iso | head -1)}

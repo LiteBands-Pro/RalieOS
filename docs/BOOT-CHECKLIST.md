@@ -1,7 +1,7 @@
 # Needs a real boot / real build (none of this was run)
 
 Build host (Arch, root)
-- [ ] `CALAMARES_AUR_COMMIT=<sha> ./scripts/build.sh` completes; archive date `2026/11/01` exists and its `hyprland` starts with `HYPRLAND_VER`.
+- [ ] `CALAMARES_AUR_COMMIT=<sha> ./scripts/build.sh` completes; archive date `2026/05/01` exists and its `hyprland` starts with `HYPRLAND_VER`.
 - [ ] `build/repo/x86_64/` holds `*.pkg.tar.zst.sig` and `aether.db.tar.zst.sig`; `pacman -Sy` against it works with `Required DatabaseRequired`; mkarchiso accepts the key from the host keyring (if pacstrap ignores it, point mkarchiso at a keyring containing `build/aether.gpg`).
 - [ ] `makechrootpkg` can resolve `aether-hyprbars`/`aether-keyring` for `aether-desktop` deps (may need `-I`/`-D`).
 - [ ] hyprbars `prepare()` tree-hash check passes; plugin loads (ABI) on the archive's Hyprland.
@@ -25,5 +25,5 @@ Installed system
 - [ ] Module install prompts admin auth each time; failure keeps terminal open; Settings foot commands.
 - [ ] Battery/AC switching on a laptop (incl. USB-C PD), udev trigger.
 - [ ] Snap drag: zones, preview, release kills loop, no stray processes after 60 s; `aether-snap restore` un-fullscreens the right window.
-- [ ] Hyprland 0.57 config: binds, windowrules, plugin options, hyprbars all load without errors.
+- [ ] Hyprland 0.54 config: binds, windowrules, plugin options, hyprbars all load without errors.
 - [ ] sysctl hardening: Steam/Flatpak/browsers/debuggers (ptrace_scope=1) unaffected as expected.
