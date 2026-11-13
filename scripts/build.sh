@@ -5,6 +5,8 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd); cd "$ROOT"
 # shellcheck source=../pkg/pin.env
 . pkg/pin.env
+ARCHIVE_DATE=${AETHER_ARCHIVE_DATE:-$ARCHIVE_DATE}      # override the pin without editing files
+[[ $ARCHIVE_DATE =~ ^[0-9]{4}/[0-9]{2}/[0-9]{2}$ ]] || { echo "ARCHIVE_DATE must be YYYY/MM/DD (got '$ARCHIVE_DATE')"; exit 1; }
 B=$ROOT/build; REPO=$B/repo/x86_64; CHROOT=$B/chroot; PROFILE=$B/profile; OUT=$ROOT/out
 [ "$EUID" -eq 0 ] || { echo "run as root (mkarchiso/makechrootpkg)"; exit 1; }
 mkdir -p "$B" "$REPO" "$OUT"

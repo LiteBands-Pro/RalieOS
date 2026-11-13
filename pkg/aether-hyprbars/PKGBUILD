@@ -26,9 +26,11 @@ prepare() {
 }
 build() {
   cd hyprland-plugins/hyprbars
-  meson setup build --buildtype=release
-  ninja -C build
+  # upstream hyprbars is built with a Makefile in hyprpm ("make -C hyprbars all"); some commits ship meson: support both
+  if [ -f meson.build ]; then meson setup build --buildtype=release && ninja -C build; else make all; fi
 }
 package() {
-  install -Dm755 hyprland-plugins/hyprbars/build/hyprbars.so "$pkgdir/usr/lib/hyprland/plugins/libhyprbars.so"
+  so=$(find hyprland-plugins/hyprbars -name 'hyprbars.so' -type f | head -1)
+  [ -n "$so" ] || { echo "hyprbars.so not built"; return 1; }
+  install -Dm755 "$so" "$pkgdir/usr/lib/hyprland/plugins/libhyprbars.so"
 }

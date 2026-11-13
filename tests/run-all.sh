@@ -30,4 +30,5 @@ step "aether-power mode detection (fake sysfs)"            bash tests/test-power
 step "aether-update --snapshot validation"                   bash tests/test-update-regex.sh
 step "Security regression guards"                            bash tests/test-policy.sh
 step "shellcheck (skipped if not installed)"                 bash tests/test-shellcheck.sh
+step "Stability guards (firewall, macOS bash 3.2, hyprbars build, pins)" tests/test-stability.sh
 echo; [ $fail = 0 ] && echo "ALL CHECKS PASSED" || echo "SOME CHECKS FAILED"; exit $fail
