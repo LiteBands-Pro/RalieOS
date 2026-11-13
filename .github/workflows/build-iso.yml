@@ -1,19 +1,38 @@
 name: build-iso
+
 on:
   workflow_dispatch:
     inputs:
-      calamares_commit: { description: "Override the AUR calamares commit (40 hex). Empty = the one pinned in pkg/pin.env", required: false }
-      aether_url: { description: "Public URL for os-release/branding", required: false }
+      calamares_commit:
+        description: "Override the AUR calamares commit (40 hex). Empty = the one pinned in pkg/pin.env"
+        required: false
+      aether_url:
+        description: "Public URL for os-release/branding"
+        required: false
+
 jobs:
   iso:
     runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+      options: --privileged
     timeout-minutes: 120
     steps:
+      - name: Bootstrap Arch build environment
+        run: |
+          pacman-key --init
+          pacman-key --populate archlinux
+          pacman -Syu --noconfirm --needed base-devel git archiso devtools gnupg python xorriso squashfs-tools libisoburn dosfstools mtools edk2-ovmf
+
       - uses: actions/checkout@v4
+
       - name: Build (Arch container, archiso)
         env:
           CALAMARES_AUR_COMMIT: ${{ inputs.calamares_commit }}
           AETHER_URL: ${{ inputs.aether_url }}
-        run: ./scripts/build-container.sh
+        run: ./scripts/build.sh
+
       - uses: actions/upload-artifact@v4
-        with: { name: aether-os-iso, path: "out/*" }
+        with:
+          name: aether-os-iso
+          path: "out/*"
