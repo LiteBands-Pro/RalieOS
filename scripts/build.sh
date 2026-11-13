@@ -1,19 +1,95 @@
 #!/usr/bin/env bash
 # Build the Aether OS ISO from an Arch Linux Archive snapshot (see pkg/pin.env).
-# Usage: sudo ./scripts/build.sh      (needs: archiso devtools git base-devel; run on Arch)
+# Usage: sudo ./scripts/build.sh [--refresh-calamares]
+#        (needs on the host: archiso devtools git base-devel python curl; run on Arch)
+#
+# Configuration is read from pkg/pin.env (+ optional pkg/pin.local.env) BY THIS SCRIPT, so it survives `sudo`,
+# which strips the environment. Variables you export still win where noted:
+#   CALAMARES_AUR_COMMIT        override the pinned AUR commit (40 hex)
+#   AETHER_REFRESH_CALAMARES=1  same as --refresh-calamares: look up AUR HEAD live and rewrite the pin in pkg/pin.env
+#   AETHER_ARCHIVE_DATE         YYYY/MM/DD override of ARCHIVE_DATE
+#   AETHER_SKIP_SIGN=1          do not sign the local [aether] repo (headless/no-gpg fallback; see step 1b)
+#   AETHER_WALLPAPER_FALLBACK   auto (default) | never | always   (see tools/fetch_wallpapers.py)
+# With `sudo` use:  sudo --preserve-env=AETHER_SKIP_SIGN,AETHER_URL ./scripts/build.sh   or put the values in pkg/pin.local.env
 set -euo pipefail
-ROOT=$(cd "$(dirname "$0")/.." && pwd); cd "$ROOT"
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd); cd "$ROOT"
+die() { echo "ERROR: $*" >&2; exit 1; }
+
+# --- root: re-exec through sudo (keeping the environment) instead of just failing -------------------------------
+if [ "$EUID" -ne 0 ]; then
+  command -v sudo >/dev/null || die "run as root (mkarchiso/makechrootpkg)"
+  exec sudo --preserve-env bash "$ROOT/scripts/build.sh" "$@"
+fi
+
+REFRESH_CALAMARES=${AETHER_REFRESH_CALAMARES:-0}
+for a in "$@"; do
+  case $a in
+    --refresh-calamares) REFRESH_CALAMARES=1 ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    *) die "unknown argument '$a' (see --help)" ;;
+  esac
+done
+
+# --- load the pins (shell syntax). An exported CALAMARES_AUR_COMMIT overrides the file. -------------------------
+_env_commit=${CALAMARES_AUR_COMMIT:-}
 # shellcheck source=../pkg/pin.env
 . pkg/pin.env
+if [ -f pkg/pin.local.env ]; then
+  # shellcheck disable=SC1091
+  . pkg/pin.local.env
+fi
+if [ -n "$_env_commit" ]; then CALAMARES_AUR_COMMIT=$_env_commit; fi
+: "${AUR_EXTRA:=}"
 ARCHIVE_DATE=${AETHER_ARCHIVE_DATE:-$ARCHIVE_DATE}      # override the pin without editing files
-[[ $ARCHIVE_DATE =~ ^[0-9]{4}/[0-9]{2}/[0-9]{2}$ ]] || { echo "ARCHIVE_DATE must be YYYY/MM/DD (got '$ARCHIVE_DATE')"; exit 1; }
+[[ $ARCHIVE_DATE =~ ^[0-9]{4}/[0-9]{2}/[0-9]{2}$ ]] || die "ARCHIVE_DATE must be YYYY/MM/DD (got '$ARCHIVE_DATE')"
 B=$ROOT/build; REPO=$B/repo/x86_64; CHROOT=$B/chroot; PROFILE=$B/profile; OUT=$ROOT/out
-[ "$EUID" -eq 0 ] || { echo "run as root (mkarchiso/makechrootpkg)"; exit 1; }
-mkdir -p "$B" "$REPO" "$OUT"
 export AETHER_URL
-[[ $AETHER_URL =~ ^https?://[A-Za-z0-9._:/-]+$ ]] || { echo "AETHER_URL must be a plain http(s) URL (got '$AETHER_URL')"; exit 1; }
-[ -n "$CALAMARES_AUR_COMMIT" ] || { echo "Set CALAMARES_AUR_COMMIT (reviewed AUR commit): git ls-remote https://aur.archlinux.org/calamares.git HEAD"; exit 1; }
-[[ $CALAMARES_AUR_COMMIT =~ ^[0-9a-f]{40}$ ]] || { echo "CALAMARES_AUR_COMMIT must be a full 40-hex commit"; exit 1; }
+[[ $AETHER_URL =~ ^https?://[A-Za-z0-9._:/-]+$ ]] || die "AETHER_URL must be a plain http(s) URL (got '$AETHER_URL')"
+for c in git curl python3 makechrootpkg mkarchroot arch-nspawn mkarchiso repo-add gpg pacman-key; do
+  command -v "$c" >/dev/null || die "missing host tool '$c' (pacman -S --needed archiso devtools git base-devel python curl)"
+done
+# Files can lose their +x bit (zip/NTFS/git config): never depend on it.
+chmod +x scripts/*.sh tools/*.sh tools/*.py lib/* bin/* 2>/dev/null || true
+
+# --- Calamares AUR pin: a live lookup happens ONLY when explicitly asked to refresh ------------------------------
+resolve_aur_head() {
+  local h=""
+  h=$(git ls-remote https://aur.archlinux.org/calamares.git HEAD 2>/dev/null | awk '{print $1; exit}') || true
+  if ! [[ $h =~ ^[0-9a-f]{40}$ ]]; then
+    h=$(curl -fsSL --retry 3 --max-time 30 'https://aur.archlinux.org/cgit/aur.git/atom/?h=calamares' 2>/dev/null \
+        | grep -oE 'id=[0-9a-f]{40}' | head -n1 | cut -d= -f2) || true
+  fi
+  [[ $h =~ ^[0-9a-f]{40}$ ]] || return 1
+  echo "$h"
+}
+if [ "$REFRESH_CALAMARES" = 1 ]; then
+  echo "==> 0/6 refreshing the calamares AUR pin (git ls-remote, then AUR cgit atom feed as fallback)"
+  new=$(resolve_aur_head) || die "could not reach aur.archlinux.org; keeping the pin in pkg/pin.env is the safe choice (unset --refresh-calamares)"
+  if [ "$new" != "$CALAMARES_AUR_COMMIT" ]; then
+    echo "  calamares pin: $CALAMARES_AUR_COMMIT -> $new   (review the PKGBUILD shown in step 4, then commit pkg/pin.env)"
+    sed -i -E "s/^CALAMARES_AUR_COMMIT=.*/CALAMARES_AUR_COMMIT=$new/" pkg/pin.env
+    CALAMARES_AUR_COMMIT=$new
+  else
+    echo "  pin already at AUR HEAD ($new)"
+  fi
+fi
+[ -n "$CALAMARES_AUR_COMMIT" ] || die "CALAMARES_AUR_COMMIT is empty: set it in pkg/pin.env (or run with --refresh-calamares)"
+[[ $CALAMARES_AUR_COMMIT =~ ^[0-9a-f]{40}$ ]] || die "CALAMARES_AUR_COMMIT must be a full 40-hex commit (got '$CALAMARES_AUR_COMMIT')"
+AUR_EXTRA_NAMES=""
+for e in $AUR_EXTRA; do
+  [[ $e =~ ^[a-z0-9@._+-]+:[0-9a-f]{40}$ ]] || die "AUR_EXTRA entries must be name:40-hex-commit (got '$e')"
+  AUR_EXTRA_NAMES="$AUR_EXTRA_NAMES ${e%%:*}"
+done
+
+# --- consistency: Calamares must unpack the exact squashfs mkarchiso will write ----------------------------------
+inst_dir=$(bash -c 'declare -A file_permissions; . iso/profiledef.sh >/dev/null 2>&1; echo "$install_dir"')   # mkarchiso declares the assoc array first
+[ -n "$inst_dir" ] || die "install_dir not set in iso/profiledef.sh"
+sfs_path="/run/archiso/bootmnt/$inst_dir/x86_64/airootfs.sfs"
+grep -qF "source: \"$sfs_path\"" calamares/modules/unpackfs.conf \
+  || die "calamares/modules/unpackfs.conf must use source: \"$sfs_path\" (iso/profiledef.sh install_dir=\"$inst_dir\"). Change both together."
+
+# wipe the local repo every run: no stale/unsigned leftovers when switching AETHER_SKIP_SIGN, no old calamares versions
+rm -rf "$B/repo"; mkdir -p "$B" "$REPO" "$OUT"
 
 echo "==> 1/6 pinned mirrorlist ($ARCHIVE_DATE)"
 echo "Server = https://archive.archlinux.org/repos/$ARCHIVE_DATE/\$repo/os/\$arch" > "$B/mirrorlist"
@@ -23,39 +99,105 @@ echo "$ARCHIVE_DATE" > snapshot
 if [ -n "$AETHER_REPO_URL" ]; then echo "$AETHER_REPO_URL" > repo-url; else rm -f repo-url; fi
 
 echo "==> 1b/6 repo signing key (generated once per build dir; never committed)"
-export GNUPGHOME=$B/gnupg
-if [ ! -d "$GNUPGHOME" ]; then
-  install -d -m 700 "$GNUPGHOME"
-  gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key "Aether OS Repo Signing <repo@aether-os.invalid>" ed25519 sign never
+SIGN=1; [ "${AETHER_SKIP_SIGN:-0}" = 1 ] && SIGN=0
+FP=""
+if [ "$SIGN" = 1 ]; then
+  export GNUPGHOME=$B/gnupg
+  install -d -m 700 "$GNUPGHOME"; chmod 700 "$GNUPGHOME"            # gpg refuses/ignores a homedir with loose permissions
+  find "$GNUPGHOME" -type d -exec chmod 700 {} + 2>/dev/null || true
+  find "$GNUPGHOME" -type f -exec chmod 600 {} + 2>/dev/null || true
+  # repo-add and makepkg call plain `gpg`: give it batch + loopback pinentry through the homedir config, not just our own calls
+  printf '%s\n' 'batch' 'no-tty' 'yes' 'pinentry-mode loopback' > "$GNUPGHOME/gpg.conf"
+  printf '%s\n' 'allow-loopback-pinentry' > "$GNUPGHOME/gpg-agent.conf"
+  chmod 600 "$GNUPGHOME/gpg.conf" "$GNUPGHOME/gpg-agent.conf"
+  trap 'gpgconf --kill gpg-agent >/dev/null 2>&1 || true' EXIT
+  GPG=(gpg --homedir "$GNUPGHOME" --batch --yes --pinentry-mode loopback)
+  signing_fp() {   # primary-key fingerprint of the first SECRET key (40 hex), machine-readable
+    "${GPG[@]}" --with-colons --fingerprint --list-secret-keys 2>/dev/null \
+      | awk -F: '$1=="sec"{s=1; next} s && $1=="fpr"{print $10; exit}'
+  }
+  FP=$(signing_fp || true)
+  if ! [[ $FP =~ ^[0-9A-Fa-f]{40}$ ]]; then
+    echo "  generating a new ed25519 signing key"
+    "${GPG[@]}" --passphrase '' --quick-generate-key "Aether OS Repo Signing <repo@aether-os.invalid>" ed25519 sign never
+    FP=$(signing_fp || true)
+  fi
+  [[ $FP =~ ^[0-9A-Fa-f]{40}$ ]] || die "no usable signing key in $GNUPGHOME (re-run with AETHER_SKIP_SIGN=1 to build an unsigned local repo)"
+  # prove signing works NOW, not 20 minutes later inside repo-add
+  printf 'aether' | "${GPG[@]}" --detach-sign --no-armor -u "$FP" >/dev/null \
+    || die "gpg cannot sign with $FP (check $GNUPGHOME permissions / gpg-agent); re-run with AETHER_SKIP_SIGN=1 to skip signing"
+  "${GPG[@]}" --export "$FP" > "$B/aether.gpg"; echo "$FP:4:" > "$B/aether-trusted"
+  # mkarchiso/pacstrap verify with the HOST keyring: trust this build key there (local signature only).
+  [ -d /etc/pacman.d/gnupg ] || { pacman-key --init; pacman-key --populate archlinux; }
+  pacman-key --add "$B/aether.gpg" >/dev/null && pacman-key --lsign-key "$FP" >/dev/null
+  echo "  signing with $FP"
+else
+  echo "  AETHER_SKIP_SIGN=1: the local [aether] repo is NOT signed; aether-keyring ships an EMPTY keyring."
+  echo "  Fine for local testing. Do not publish this ISO/repo."
+  : > "$B/aether.gpg"; : > "$B/aether-trusted"
+  sed -i '/^\[aether\]/,$ s/^SigLevel.*/SigLevel = Optional/' "$B/pacman.conf"    # build-time config only; the template stays 'Required'
 fi
-FP=$(gpg --batch --with-colons --list-secret-keys | awk -F: '/^fpr:/{print $10; exit}')
-[ -n "$FP" ] || { echo "no signing key"; exit 1; }
-gpg --batch --export "$FP" > "$B/aether.gpg"; echo "$FP:4:" > "$B/aether-trusted"
-# mkarchiso/pacstrap verify with the HOST keyring: trust this build key there (local signature only).
-pacman-key --add "$B/aether.gpg" >/dev/null && pacman-key --lsign-key "$FP" >/dev/null
 
 echo "==> 2/6 verify every package resolves and Hyprland == $HYPRLAND_VER"
 mkdir -p "$B/db"; PAC="pacman --config $B/pacman-chroot.conf --dbpath $B/db"   # private db: host untouched
 $PAC -Sy >/dev/null
 for p in $(grep -v '^aether-\|^calamares' iso/packages.x86_64); do
+  case " $AUR_EXTRA_NAMES " in *" $p "*) continue ;; esac
   $PAC -Si "$p" >/dev/null 2>&1 || echo "  MISSING in snapshot: $p"
 done
 have=$($PAC -Si hyprland | awk '/^Version/{print $3}')
-case $have in "$HYPRLAND_VER"*) echo "  hyprland $have OK" ;; *) echo "  hyprland is $have, pin wants $HYPRLAND_VER: adjust ARCHIVE_DATE in pkg/pin.env"; exit 1 ;; esac
+case $have in "$HYPRLAND_VER"*) echo "  hyprland $have OK" ;; *) die "hyprland is $have, pin wants $HYPRLAND_VER: adjust ARCHIVE_DATE in pkg/pin.env" ;; esac
 
 echo "==> 3/6 clean build chroot"
-[ -d "$CHROOT/root" ] || { mkdir -p "$CHROOT"; mkarchroot -C "$B/pacman-chroot.conf" "$CHROOT/root" base-devel; }
+if [ -d "$CHROOT/root" ] && [ "$(cat "$CHROOT/.archive-date" 2>/dev/null || true)" != "$ARCHIVE_DATE" ]; then
+  echo "  cached chroot was built for another archive date: recreating"; rm -rf "$CHROOT"
+fi
+if [ ! -d "$CHROOT/root" ]; then
+  mkdir -p "$CHROOT"; mkarchroot -C "$B/pacman-chroot.conf" "$CHROOT/root" base-devel
+  echo "$ARCHIVE_DATE" > "$CHROOT/.archive-date"
+fi
+# Pre-seed what the AUR calamares build needs (python + Qt6), so a PKGBUILD that under-declares them still builds,
+# and bring the cached root chroot to the pinned snapshot. makechrootpkg copies this root for every build.
+CAL_SEED=(python python-yaml python-jsonschema qt6-base qt6-svg qt6-declarative qt6-tools)
+arch-nspawn -C "$B/pacman-chroot.conf" "$CHROOT/root" pacman -Syu --noconfirm --needed "${CAL_SEED[@]}"
 
-build_pkg() {  # $1 = dir containing PKGBUILD
-  ( cd "$1" && makechrootpkg -c -r "$CHROOT" ) || return 1
-  for f in "$1"/*.pkg.tar.zst; do
-    gpg --batch --yes --detach-sign --no-armor -u "$FP" -o "$f.sig" "$f"
-    cp "$f" "$f.sig" "$REPO/"
+build_pkg() {  # $1 = dir containing PKGBUILD; further args go to makechrootpkg (e.g. -I <pkgfile>)
+  local dir=$1 f; shift
+  rm -f "$dir"/*.pkg.tar.zst "$dir"/*.pkg.tar.zst.sig
+  ( cd "$dir" && makechrootpkg -c -r "$CHROOT" "$@" ) || return 1
+  for f in "$dir"/*.pkg.tar.zst; do
+    [ -e "$f" ] || die "makechrootpkg produced no package in $dir"
+    if [ "$SIGN" = 1 ]; then
+      gpg --homedir "$GNUPGHOME" --batch --yes --pinentry-mode loopback --detach-sign --no-armor -u "$FP" -o "$f.sig" "$f"
+      cp "$f.sig" "$REPO/"
+    fi
+    cp "$f" "$REPO/"
   done
-  ( cd "$REPO" && repo-add -q --sign --key "$FP" --verify aether.db.tar.zst ./*.pkg.tar.zst )
+  ( cd "$REPO"
+    if [ "$SIGN" = 1 ]; then repo-add -q --sign --key "$FP" --verify aether.db.tar.zst ./*.pkg.tar.zst
+    else repo-add -q aether.db.tar.zst ./*.pkg.tar.zst; fi )
 }
-echo "==> 3b/6 wallpaper photos (public domain / CC0, verified against Wikimedia Commons)"
-tools/fetch-wallpapers.sh || { echo "Wallpapers incomplete: see wallpapers/README.md for exactly which files to drop in, then re-run."; exit 1; }
+repo_pkg_args() {  # -I arguments for already-built [aether] packages (chroot builds do not see the local repo)
+  local n f; for n in "$@"; do for f in "$REPO/$n"-[0-9]*.pkg.tar.zst; do [ -e "$f" ] && printf '%s\n' -I "$f"; done; done
+}
+aur_checkout() {  # name commit dest : pinned, verified clone
+  local name=$1 commit=$2 dest=$3 try
+  [[ $name =~ ^[a-z0-9@._+-]+$ ]] || die "bad AUR package name '$name'"
+  [[ $commit =~ ^[0-9a-f]{40}$ ]] || die "bad AUR commit for $name"
+  for try in 1 2 3; do
+    rm -rf "$dest"
+    git clone -q "https://aur.archlinux.org/$name.git" "$dest" && break
+    [ "$try" = 3 ] && die "cannot clone https://aur.archlinux.org/$name.git"
+    sleep $((try * 5))
+  done
+  git -C "$dest" checkout -q "$commit" || die "pinned AUR commit $commit not found for $name"
+  [ "$(git -C "$dest" rev-parse HEAD)" = "$commit" ] || die "AUR commit mismatch for $name"
+}
+
+echo "==> 3b/6 wallpaper photos (public domain / CC0 from Wikimedia Commons; offline/rate-limit => deterministic generated fallback)"
+# bash/python3 invoked explicitly: never depends on +x bits. Network trouble is NOT fatal (fallback fills wallpapers/list.tsv).
+AETHER_WALLPAPER_FALLBACK=${AETHER_WALLPAPER_FALLBACK:-auto} python3 tools/fetch_wallpapers.py \
+  || die "wallpapers incomplete even with fallback (AETHER_WALLPAPER_FALLBACK=never?). See wallpapers/README.md"
 
 echo "==> 4/6 build packages: aether-keyring, aether-hyprbars, aether-desktop, calamares (AUR, pinned)"
 PK=$B/pkgsrc; rm -rf "$PK"; mkdir -p "$PK"; cp -r pkg/aether-keyring pkg/aether-hyprbars pkg/aether-desktop "$PK/"
@@ -69,19 +211,51 @@ STAGE=$B/stage; rm -rf "$STAGE"; mkdir -p "$STAGE"
 tar --exclude=./build --exclude=./out --exclude=./.git -cf - . | tar -xf - -C "$STAGE"
 sed -i "s|@AETHER_URL@|$AETHER_URL|g" "$STAGE/calamares/branding/aether/branding.desc" "$STAGE/iso/airootfs/etc/os-release"
 tar -czf "$PK/aether-desktop/aether-src.tar.gz" --transform 's,^\.,aether-os,' -C "$STAGE" .
-build_pkg "$PK/aether-desktop"
-# AUR calamares: pinned to a reviewed commit; PKGBUILD diff is shown so it can be reviewed before first use
-rm -rf "$B/aur-calamares"; git clone -q https://aur.archlinux.org/calamares.git "$B/aur-calamares"
-git -C "$B/aur-calamares" checkout -q "$CALAMARES_AUR_COMMIT" || { echo "pinned AUR commit not found"; exit 1; }
-[ "$(git -C "$B/aur-calamares" rev-parse HEAD)" = "$CALAMARES_AUR_COMMIT" ] || { echo "AUR commit mismatch"; exit 1; }
-build_pkg "$B/aur-calamares"
+# aether-desktop depends on the two packages above: they only exist in the local repo, so hand them to the chroot explicitly
+mapfile -t IARGS < <(repo_pkg_args aether-keyring aether-hyprbars)
+build_pkg "$PK/aether-desktop" "${IARGS[@]}"
+# AUR packages: pinned to reviewed commits; PKGBUILD facts are shown so they can be reviewed before first use
+PROVIDED="aether-keyring aether-hyprbars aether-desktop$AUR_EXTRA_NAMES"
+EXTRA_IARGS=()
+for e in $AUR_EXTRA; do
+  n=${e%%:*}; c=${e##*:}
+  echo "  AUR extra: $n @ $c"
+  aur_checkout "$n" "$c" "$B/aur-$n"
+  build_pkg "$B/aur-$n"
+  while IFS= read -r l; do EXTRA_IARGS+=("$l"); done < <(repo_pkg_args "$n")
+done
+aur_checkout calamares "$CALAMARES_AUR_COMMIT" "$B/aur-calamares"
+echo "  --- calamares @ $CALAMARES_AUR_COMMIT (review) ---"
+grep -E '^[[:space:]]*(pkgver|pkgrel|depends|makedepends) ' "$B/aur-calamares/.SRCINFO" 2>/dev/null | sed 's/^[[:space:]]*/    /' || true
+echo "  --- end ---"
+# preflight: every declared dependency must come from core/extra (archive snapshot) or from AUR_EXTRA
+if [ -f "$B/aur-calamares/.SRCINFO" ]; then
+  missing=()
+  while IFS= read -r d; do
+    d=${d%%[<>=]*}; [ -n "$d" ] || continue
+    case " $PROVIDED " in *" $d "*) continue ;; esac
+    $PAC -Sp --noconfirm "$d" >/dev/null 2>&1 || missing+=("$d")
+  done < <(sed -n -E 's/^[[:space:]]*(make)?depends(_x86_64)? = ([^ ]+).*/\3/p' "$B/aur-calamares/.SRCINFO" | sort -u)
+  if [ "${#missing[@]}" -gt 0 ]; then
+    echo "ERROR: calamares@${CALAMARES_AUR_COMMIT:0:12} depends on packages that are not in core/extra at $ARCHIVE_DATE: ${missing[*]}" >&2
+    echo "       Add each one to AUR_EXTRA in pkg/pin.env as name:<reviewed 40-hex AUR commit>, e.g. AUR_EXTRA=\"ckbcomp:<sha>\"," >&2
+    echo "       or move ARCHIVE_DATE. (Look up a pin with: git ls-remote https://aur.archlinux.org/<name>.git HEAD)" >&2
+    exit 1
+  fi
+fi
+build_pkg "$B/aur-calamares" "${EXTRA_IARGS[@]}"
+unset GNUPGHOME      # not needed by mkarchiso; keep the repo-signing homedir out of its environment
 
 echo "==> 5/6 assemble archiso profile"
 rm -rf "$PROFILE"; cp -r /usr/share/archiso/configs/releng "$PROFILE"
 rm -rf "$PROFILE/airootfs/etc/systemd/system" "$PROFILE/airootfs/etc/motd" "$PROFILE/airootfs/root/.automated_script.sh" "$PROFILE/airootfs/root/.zlogin" "$PROFILE/airootfs/etc/ssh" "$PROFILE/airootfs/etc/xdg/reflector"
 cp iso/packages.x86_64 iso/profiledef.sh "$PROFILE/"; cp "$B/pacman.conf" "$PROFILE/pacman.conf"
+for n in $AUR_EXTRA_NAMES; do grep -qx "$n" "$PROFILE/packages.x86_64" || echo "$n" >> "$PROFILE/packages.x86_64"; done
 cp -r iso/airootfs/. "$PROFILE/airootfs/"
 A=$PROFILE/airootfs
+# single source of truth for the live session's greetd config (installed.toml replaces it during install)
+install -Dm644 config/etc/greetd/live.toml "$A/etc/greetd/config.toml"
+grep -q '^\[initial_session\]' "$A/etc/greetd/config.toml" || die "live greetd config lost its [initial_session] (live autologin)"
 sed -i "s|@AETHER_URL@|$AETHER_URL|g" "$A/etc/os-release"
 # live user
 echo 'aether:x:1000:1000::/home/aether:/bin/bash' >> "$A/etc/passwd"
@@ -109,4 +283,14 @@ sed -i 's|^\(options .*archisobasedir=[^ ]*\)|\1 cow_spacesize=1G quiet loglevel
 
 echo "==> 6/6 mkarchiso"
 mkarchiso -v -w "$B/work" -o "$OUT" "$PROFILE"
+iso=$(ls -t "$OUT"/*.iso | head -n1)
+# the installer unpacks this exact file: prove it is on the medium
+listing=$(bsdtar -tf "$iso" 2>/dev/null) || listing=""
+if [ -n "$listing" ]; then
+  printf '%s\n' "$listing" | grep -Eq "^(\./)?$inst_dir/x86_64/airootfs\.sfs\$" \
+    || die "$iso has no $inst_dir/x86_64/airootfs.sfs: Calamares unpackfs ($sfs_path) would fail"
+  echo "  ISO contains $inst_dir/x86_64/airootfs.sfs (matches calamares unpackfs.conf)"
+else
+  echo "  (could not list the ISO with bsdtar: skipped the airootfs.sfs path check)"
+fi
 ls -lh "$OUT"/*.iso

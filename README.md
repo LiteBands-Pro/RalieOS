@@ -44,11 +44,11 @@ archiso stays the engine. Pick your platform:
 | **Termux (Android)** | `scripts/build-termux.sh ssh user@host` or `… github` *(remote/CI build)* |
 | **CI** | GitHub Actions → `build-iso` |
 
-Required: `CALAMARES_AUR_COMMIT=<reviewed 40-hex sha>`. Optional: `AETHER_URL`, `AETHER_REPO_URL`.
+The reviewed Calamares AUR commit is pinned in `pkg/pin.env` (survives `sudo`); `--refresh-calamares` moves it. Optional: `AETHER_URL`, `AETHER_REPO_URL`, `AETHER_SKIP_SIGN=1`.
 Details: [`docs/BUILDING.md`](docs/BUILDING.md). The ISO lands in `out/`.
 
 ```bash
-CALAMARES_AUR_COMMIT=<sha> AETHER_URL=https://your.site ./scripts/build-container.sh
+AETHER_URL=https://your.site ./scripts/build-container.sh
 ./scripts/test-qemu.sh uefi        # or: bios   |   ./scripts/test-vbox.sh
 ```
 

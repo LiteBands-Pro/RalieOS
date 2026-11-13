@@ -16,3 +16,6 @@ Use the slug names from `list.tsv` (e.g. `glacier-sunset.jpg`, `aurora-atmospher
 Then run `tools/fetch-wallpapers.sh` again: it writes CREDITS.md and `DEFAULT` (the first available photo in list order, used for the
 greeter, lock screen and live session as `/usr/share/backgrounds/aether/default.jpg`).
 Set `AETHER_UA="YourName (you@example.org)"` so Wikimedia can identify the downloader.
+
+## Offline builds
+`scripts/build.sh` never aborts because of the network: when fewer than 8 real photos can be fetched, `tools/fetch_wallpapers.py` generates a deterministic set of gradient wallpapers (CC0, flagged `generated` in `.meta/` and in `CREDITS.md`) for every missing slug of `list.tsv`. The next online run replaces them with the real photos. `AETHER_WALLPAPER_FALLBACK=never` restores the strict behaviour; `bash tools/fetch-wallpapers.sh --offline` generates without touching the network.

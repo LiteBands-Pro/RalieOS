@@ -16,5 +16,6 @@ file_permissions=(
   ["/etc/shadow"]="0:0:400"
   ["/etc/gshadow"]="0:0:400"
   ["/etc/sudoers.d/aether-live"]="0:0:440"
+  ["/root"]="0:0:750"
   ["/home/aether"]="1000:1000:750"
 )

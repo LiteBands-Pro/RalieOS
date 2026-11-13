@@ -2,7 +2,7 @@ name: build-iso
 on:
   workflow_dispatch:
     inputs:
-      calamares_commit: { description: "Reviewed AUR calamares commit (40 hex)", required: true }
+      calamares_commit: { description: "Override the AUR calamares commit (40 hex). Empty = the one pinned in pkg/pin.env", required: false }
       aether_url: { description: "Public URL for os-release/branding", required: false }
 jobs:
   iso:

@@ -7,6 +7,6 @@ ConditionPathExists=!/etc/pacman.d/gnupg/trustdb.gpg
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/bin/pacman-key --init
-ExecStart=/usr/bin/pacman-key --populate archlinux aether
+ExecStart=/bin/sh -c 'if [ -s /usr/share/pacman/keyrings/aether.gpg ]; then exec pacman-key --populate archlinux aether; else exec pacman-key --populate archlinux; fi'
 [Install]
 WantedBy=multi-user.target

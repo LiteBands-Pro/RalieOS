@@ -12,8 +12,11 @@ passwd -l root >/dev/null 2>&1 || bad "could not lock root account"
 # 1. strip live-session bits
 userdel -r aether 2>/dev/null || true
 rm -f /etc/sudoers.d/aether-live /etc/systemd/system/getty@tty1.service.d/autologin.conf
-install -Dm644 /usr/share/aether/greetd/installed.toml /etc/greetd/config.toml
-rm -f /etc/mkinitcpio.conf.d/archiso.conf
+# greetd: live.toml (initial_session autologin) -> installed.toml (greeter login). aether-preinstall already did this; redo = idempotent.
+install -Dm644 /usr/share/aether/greetd/installed.toml /etc/greetd/config.toml || bad "cannot install greetd installed.toml"
+# initramfs: the live image's archiso hooks (memdisk/archiso/archiso_loop_mnt...) wait for /dev/disk/by-label/AETHER_* forever on a
+# real disk (the dev-disk-by-label timeout). Remove every archiso drop-in/preset; our own HOOKS are written below.
+rm -f /etc/mkinitcpio.conf.d/archiso.conf /etc/mkinitcpio.conf.d/*archiso*.conf /etc/mkinitcpio.d/archiso.preset
 cat > /etc/mkinitcpio.d/linux.preset <<'EOF'
 ALL_config="/etc/mkinitcpio.conf"
 ALL_kver="/boot/vmlinuz-linux"
@@ -25,7 +28,9 @@ EOF
 
 # 2. pacman: keys + pinned Arch Archive snapshot (see /etc/aether/snapshot, moved by `aether-update --snapshot`)
 rm -rf /etc/pacman.d/gnupg
-pacman-key --init && pacman-key --populate archlinux aether || bad "pacman keyring init/populate failed (is aether-keyring installed?)"
+# builds made with AETHER_SKIP_SIGN=1 ship an empty aether keyring: only populate it when it holds a key
+keyrings=(archlinux); [ -s /usr/share/pacman/keyrings/aether.gpg ] && keyrings+=(aether)
+pacman-key --init && pacman-key --populate "${keyrings[@]}" || bad "pacman keyring init/populate failed (is aether-keyring installed?)"
 snap=$(cat /usr/share/aether/snapshot 2>/dev/null || echo "")
 install -d /etc/aether
 [ -n "$snap" ] && { echo "$snap" > /etc/aether/snapshot
@@ -62,17 +67,21 @@ luks=0
 grep -q cryptdevice "$g" && luks=1
 [ -f /crypto_keyfile.bin ] && luks=1                        # Calamares luksbootkeyfile
 [ "$luks" = 1 ] && hooks="$hooks encrypt"
-hooks="$hooks filesystems fsck"; findmnt -no FSTYPE / | grep -q btrfs && hooks="$hooks grub-btrfs-overlayfs"
-sed -i "s|^HOOKS=.*|HOOKS=($hooks)|" /etc/mkinitcpio.conf
+hooks="$hooks filesystems fsck"
+btrfs=0; findmnt -no FSTYPE / 2>/dev/null | grep -q btrfs && btrfs=1
+[ "$btrfs" = 0 ] && awk '$2=="/" && $3=="btrfs"{f=1} END{exit !f}' /etc/fstab 2>/dev/null && btrfs=1     # findmnt can be blind inside the installer chroot
+[ "$btrfs" = 1 ] && hooks="$hooks grub-btrfs-overlayfs"
+# A drop-in beats editing /etc/mkinitcpio.conf: it also works when HOOKS there is commented out, and it replaces the archiso one.
+install -d /etc/mkinitcpio.conf.d
+{ echo "# written by aether-postinstall: the installed system boots a real root device, not the live medium"
+  echo "HOOKS=($hooks)"; echo 'COMPRESSION="zstd"'; } > /etc/mkinitcpio.conf.d/10-aether.conf
 if [ "$luks" = 1 ]; then
   pos() { local i=0 h; for h in $hooks; do [ "$h" = "$1" ] && { echo $i; return; }; i=$((i + 1)); done; echo -1; }
   [ "$(pos plymouth)" -ge 0 ] && [ "$(pos plymouth)" -lt "$(pos encrypt)" ] && [ "$(pos keymap)" -lt "$(pos encrypt)" ] || bad "initramfs hook order wrong for LUKS: $hooks"
   if [ -f /crypto_keyfile.bin ]; then
     chmod 600 /crypto_keyfile.bin
-    grep -q '^FILES=.*crypto_keyfile.bin' /etc/mkinitcpio.conf || {
-      if grep -q '^FILES=' /etc/mkinitcpio.conf; then sed -i 's|^FILES=(\(.*\))|FILES=(\1 /crypto_keyfile.bin)|' /etc/mkinitcpio.conf
-      else echo 'FILES=(/crypto_keyfile.bin)' >> /etc/mkinitcpio.conf; fi; }
-    grep -q '^FILES=.*crypto_keyfile.bin' /etc/mkinitcpio.conf || bad "FILES=(/crypto_keyfile.bin) not set: LUKS will prompt twice"
+    echo 'FILES=(/crypto_keyfile.bin)' >> /etc/mkinitcpio.conf.d/10-aether.conf
+    grep -q '^FILES=.*crypto_keyfile.bin' /etc/mkinitcpio.conf.d/10-aether.conf || bad "FILES=(/crypto_keyfile.bin) not set: LUKS will prompt twice"
   fi
 fi
 plymouth-set-default-theme aether 2>/dev/null || true
@@ -87,6 +96,14 @@ grub-mkconfig -o /boot/grub/grub.cfg
 id aether >/dev/null 2>&1                                  && bad "live user 'aether' still exists"
 [ -e /etc/sudoers.d/aether-live ]                          && bad "/etc/sudoers.d/aether-live still exists (passwordless sudo!)"
 grep -qs '^\[initial_session\]' /etc/greetd/config.toml    && bad "greetd autologin (initial_session) still enabled"
+cmp -s /usr/share/aether/greetd/installed.toml /etc/greetd/config.toml || bad "/etc/greetd/config.toml is not installed.toml (greeter login)"
+grep -rqs 'archiso' /etc/mkinitcpio.conf /etc/mkinitcpio.conf.d/ /etc/mkinitcpio.d/ && bad "archiso hooks/presets still present in the mkinitcpio configuration"
+for img in /boot/initramfs-linux.img /boot/initramfs-linux-fallback.img; do
+  [ -s "$img" ] || { bad "$img was not generated"; continue; }
+  lsinitcpio -a "$img" 2>/dev/null | grep -qi archiso && bad "$img still contains archiso hooks (boot would hang on dev-disk-by-label)"
+done
+[ -s /boot/grub/grub.cfg ] || bad "/boot/grub/grub.cfg missing"
+grep -qs 'archisobasedir\|archisosearchuuid\|archisolabel' /boot/grub/grub.cfg && bad "grub.cfg carries archiso kernel parameters"
 [ "$(passwd -S root 2>/dev/null | awk '{print $2}')" = L ] || bad "root account is not locked"
 if [ "$problems" -gt 0 ]; then echo "[aether-postinstall] FINISHED WITH $problems PROBLEM(S): do not use this install" >&2; exit 1; fi
 log "done"

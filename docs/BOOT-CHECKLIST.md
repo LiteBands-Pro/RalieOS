@@ -1,7 +1,7 @@
 # Needs a real boot / real build (none of this was run)
 
 Build host (Arch, root)
-- [ ] `CALAMARES_AUR_COMMIT=<sha> ./scripts/build.sh` completes; archive date `2026/05/01` exists and its `hyprland` starts with `HYPRLAND_VER`.
+- [ ] `sudo ./scripts/build.sh` completes (Calamares commit comes from `pkg/pin.env`); archive date `2026/05/01` exists and its `hyprland` starts with `HYPRLAND_VER`.
 - [ ] `build/repo/x86_64/` holds `*.pkg.tar.zst.sig` and `aether.db.tar.zst.sig`; `pacman -Sy` against it works with `Required DatabaseRequired`; mkarchiso accepts the key from the host keyring (if pacstrap ignores it, point mkarchiso at a keyring containing `build/aether.gpg`).
 - [ ] `makechrootpkg` can resolve `aether-hyprbars`/`aether-keyring` for `aether-desktop` deps (may need `-I`/`-D`).
 - [ ] hyprbars `prepare()` tree-hash check passes; plugin loads (ABI) on the archive's Hyprland.

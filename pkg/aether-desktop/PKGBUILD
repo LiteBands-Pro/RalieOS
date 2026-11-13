@@ -23,9 +23,14 @@ package() {
   install -m644 greeter/shell.qml greeter/Settings.qml "$d/usr/share/aether/greeter/"
   for f in Theme.qml Anim.qml Motion.qml Txt.qml Elev.qml Icon.qml palette.js icons.js; do install -m644 "$d/usr/share/aether/shell/$f" "$d/usr/share/aether/greeter/$f"; done
   # wallpaper photos (fetched/validated by tools/fetch-wallpapers.sh before packaging); default.jpg feeds greeter, lock screen, live session
+  # (tools/fetch_wallpapers.py always leaves >= 8 JPEGs: real photos or its deterministic offline fallback)
   install -d "$d/usr/share/backgrounds/aether"
-  install -m644 wallpapers/*.jpg "$d/usr/share/backgrounds/aether/"
-  [ -s wallpapers/DEFAULT ] && ln -sf "$(cat wallpapers/DEFAULT).jpg" "$d/usr/share/backgrounds/aether/default.jpg"
+  set -- wallpapers/*.jpg
+  [ -e "$1" ] || { echo "no wallpapers/*.jpg: run 'bash tools/fetch-wallpapers.sh' (or scripts/build.sh) first" >&2; return 1; }
+  install -m644 "$@" "$d/usr/share/backgrounds/aether/"
+  def=$(head -n1 wallpapers/DEFAULT 2>/dev/null || true)
+  [ -n "$def" ] && [ -e "wallpapers/$def.jpg" ] || def=$(basename "$1" .jpg)
+  ln -sf "$def.jpg" "$d/usr/share/backgrounds/aether/default.jpg"
   install -Dm644 wallpapers/CREDITS.md "$d/usr/share/licenses/$pkgname/WALLPAPER-CREDITS.md"
   # design assets
   cp -r "$g/themes" "$d/usr/share/aether/themes"

@@ -52,6 +52,9 @@ virtualbox-guest-utils
 smem
 btop
 perf
+python
+python-yaml
+python-jsonschema
 aether-keyring
 aether-desktop
 aether-hyprbars
