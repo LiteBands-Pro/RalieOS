@@ -1,11 +1,16 @@
 # Wallpapers
 
-No photos are committed: the project was written in an environment without network access, and photos must not be faked or drawn.
+Two project wallpapers are committed in `bundled/` (`aether-brand.jpg` = default, `aether-waves.jpg`). They are copied here by the fetcher on every run, installed to
+`/usr/share/backgrounds/aether/`, and `default.jpg` points at `aether-brand` (greeter, lock screen, desktop, live session). They are the offline fallback:
+with them present the build never generates gradient placeholders. To change the default, reorder the lines of `bundled/bundled.tsv`.
+At runtime `shell/Wallpaper.qml` falls back to `default.jpg` if the chosen file is missing or unreadable, and to a solid theme color if even that fails.
+
+The Wikimedia Commons photos below are optional extras and are not committed (photos must not be faked or drawn).
 
     tools/fetch-wallpapers.sh            # downloads, validates (public domain/CC0, >= 3840x2160, SHA-1), converts, pins checksums
     tools/fetch-wallpapers.sh --verify   # re-check files against wallpapers.lock
 
-`scripts/build.sh` runs it automatically and stops if fewer than 8 photos pass.
+`scripts/build.sh` runs it automatically; the two bundled wallpapers are always available, so a failed download never stops the build.
 
 ## If the download fails (offline, rate limit, blocked host)
 Drop at least 8 JPEGs (3840x2160 or larger, public domain or CC0, landscapes / sky / mountains / ocean / abstract light) into this folder.

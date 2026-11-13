@@ -21,16 +21,24 @@ PanelWindow {
     color: Theme.bg
     readonly property bool isPhoto: Settings.wallpaper.charAt(0) === "/"
     readonly property real dpr: screen ? screen.devicePixelRatio : 1
+    // Fallback chain: chosen photo -> bundled default.jpg -> solid theme color (never a blank/black screen).
+    readonly property string fallbackPhoto: "/usr/share/backgrounds/aether/default.jpg"
+    property bool useFallback: false
+    readonly property real decodeK: win.width * win.dpr > 2560 ? 2560 / (win.width * win.dpr) : 1   // RAM: decode at most 2560 px wide
+    readonly property string shown: win.isPhoto && !useFallback ? Settings.wallpaper : fallbackPhoto
+    readonly property bool wantsPhoto: win.isPhoto || Settings.wallpaper !== "plain"   // anything but an explicit "plain" shows a photo
+    Connections { target: Settings; function onWallpaperChanged() { win.useFallback = false } }
 
     Image {
         id: img
         anchors.fill: parent
-        visible: win.isPhoto
+        visible: win.wantsPhoto
         asynchronous: true
         cache: false
         fillMode: Image.PreserveAspectCrop
-        source: win.isPhoto ? "file://" + Settings.wallpaper : ""
-        sourceSize: win.width > 0 ? Qt.size(Math.round(win.width * win.dpr), Math.round(win.height * win.dpr)) : Qt.size(0, 0)
+        source: win.wantsPhoto ? "file://" + win.shown : ""
+        onStatusChanged: if (status === Image.Error && !win.useFallback && win.isPhoto && win.shown !== win.fallbackPhoto) win.useFallback = true
+        sourceSize: win.width > 0 ? Qt.size(Math.round(win.width * win.dpr * win.decodeK), Math.round(win.height * win.dpr * win.decodeK)) : Qt.size(0, 0)
         opacity: status === Image.Ready ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.slow; easing.type: Easing.OutQuad } }
     }

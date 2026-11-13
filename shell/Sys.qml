@@ -46,21 +46,26 @@ Singleton {
         else if (k === "layouts") { closeAll(); layouts = true }
         else if (k === "settings") settings = true
         else if (k === "overview") { closeAll(); overview = true }
+        else if (k === "gamemode") setFocus(Settings.focus === "gaming" ? "off" : "gaming")
         else setFocus(k)                    // work | gaming | quiet | off
     }
 
     // ---- focus modes
-    function setFocus(m) { Settings.focus = m; var pp = ({ off: "balanced", work: "balanced", gaming: "performance", quiet: "power-saver" }[m] || "balanced"); run(["powerprofilesctl", "set", pp]); profile = pp }
+    function setFocus(m) { var wasGame = Settings.focus === "gaming"; Settings.focus = m;
+        if (m === "gaming" || wasGame) run(["pkexec", "/usr/lib/aether/aether-gamemode", m === "gaming" ? "on" : "off"])   // CPU/GPU/PCIe tuning, reversible
+        var pp = ({ off: "balanced", work: "balanced", gaming: "performance", quiet: "power-saver" }[m] || "balanced"); run(["powerprofilesctl", "set", pp]); profile = pp }
     function applyHypr() {
         var f = Settings.focus
         var c = ["keyword animations:enabled " + (Settings.reduceMotion || f === "gaming" ? 0 : 1),
                  "keyword decoration:blur:enabled " + (Settings.blur ? 1 : 0)]
-        if (f === "gaming") c.push("keyword general:gaps_in 0", "keyword general:gaps_out 0", "keyword decoration:rounding 0", "keyword decoration:shadow:enabled 0")
+        if (f === "gaming") c.push("keyword decoration:blur:enabled 0", "keyword misc:vfr 0", "keyword misc:vrr 2", "keyword general:gaps_in 0", "keyword general:gaps_out 0", "keyword decoration:rounding 0", "keyword decoration:shadow:enabled 0")
         else if (f === "work") c.push("keyword general:gaps_out 4")
         else if (f === "quiet") c.push("keyword general:gaps_out 24")
         run(["sh", "-c", 'aether-windows-conf "$1" "$2" "$3" >/dev/null; hyprctl reload >/dev/null; hyprctl --batch "$4" >/dev/null', "sh",
              Settings.tiling ? "tiling" : "floating", String(Settings.focusMode), String(Settings.titleButtons), c.join(" ; ")])
     }
+    // Game mode: no idle-lock / sleep while it is on (the hardware tuning lives in /run and is gone after a reboot, so "gaming" is never restored at login)
+    Process { command: ["systemd-inhibit", "--what=idle:sleep", "--who=Aether", "--why=Game mode", "--mode=block", "sleep", "infinity"]; running: Settings.loaded && Settings.focus === "gaming" }
     Connections {
         target: Settings
         function onReduceMotionChanged() { if (Settings.loaded) r.applyHypr() }
@@ -69,7 +74,7 @@ Singleton {
         function onTilingChanged() { if (Settings.loaded) r.applyHypr() }
         function onFocusModeChanged() { if (Settings.loaded) r.applyHypr() }
         function onTitleButtonsChanged() { if (Settings.loaded) r.applyHypr() }
-        function onLoadedChanged() { if (Settings.loaded) r.applyHypr() }
+        function onLoadedChanged() { if (Settings.loaded) { if (Settings.focus === "gaming") Settings.focus = "off"; r.applyHypr() } }
     }
 
     // ---- DND (manual || focus mode || schedule)

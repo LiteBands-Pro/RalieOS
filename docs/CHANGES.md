@@ -71,3 +71,17 @@ docs/previews/*.png and tools/render-previews.py (mockups of the old design).
 
 ## Unchanged by design
 Architecture (Arch + archiso, Hyprland, Quickshell, Calamares) and every keybind in config/hypr/binds.conf.
+
+## Wallpaper fallback + default wallpapers
+wallpapers/bundled/{aether-brand,aether-waves}.jpg (+ bundled.tsv) are committed and always installed; aether-brand is `default.jpg` (greeter, lock, desktop, live session).
+tools/fetch_wallpapers.py copies them first, counts them as available (no generated gradients when both exist), lists them first in CREDITS.md and DEFAULT.
+shell/Wallpaper.qml: chosen photo -> default.jpg -> solid color if loading fails. pkg/aether-desktop/PKGBUILD installs bundled/ even if the fetch step was skipped.
+
+## Game mode (maximum performance)
+Panel > Focus > Game, or Super+F10. lib/aether-gamemode (via pkexec, polkit `org.aether.gamemode`, auth_self_keep so on/off within ~5 min asks once): CPU governor+EPP performance, turbo on,
+AMD GPU DPM high, PCIe/SATA/audio/Wi-Fi power saving off, swappiness 10; every old value is saved in /run/aether/gamemode.state and restored by `off`. Shell side: PPD performance,
+no animations/blur/gaps/rounding/shadows, VFR off, VRR fullscreen, idle/sleep inhibited while on. "Game" is reset to Off at login (the tuning is gone after reboot). tests/test-gamemode.sh.
+Not verified on hardware: the Hyprland keywords (misc:vfr, misc:vrr) on 0.54 and the polkit prompt flow.
+
+## RAM diet (goal 350 MB projected, < 500 MB real)
+MALLOC_ARENA_MAX=2 for the session and all systemd units, wallpaper decoded at <= 2560 px, docs/RAM.md re-summed (334 MB projected), tests/test-ram-budget.sh, measure.sh reports both limits. Projection only: nothing measured.

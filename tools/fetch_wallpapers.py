@@ -17,7 +17,8 @@ are flagged in .meta/<slug>.json ("generated": true) and replaced by the real ph
   --offline    alias for --fallback always
   --mock DIR   offline test mode: DIR/<slug>.json = API reply, DIR/<slug>.src = the 'downloaded' file
   --verify     only check existing files against wallpapers.lock
-Exit codes: 0 ok (>= 8 photos incl. generated), 2 fewer than 8 photos available."""
+Bundled project wallpapers (wallpapers/bundled/) are always installed and count towards the 8; the first one is the default.
+With the two bundled wallpapers present, no generated gradients are created. Otherwise: 0 ok (>= 8 photos incl. generated), 2 fewer than 8."""
 import argparse, hashlib, html, json, math, os, re, shutil, socket, struct, subprocess, sys, time
 import urllib.error, urllib.parse, urllib.request
 
@@ -49,6 +50,16 @@ def entries():
     for l in open(os.path.join(WP, "list.tsv")):
         if l.strip() and not l.startswith("#"):
             p = l.rstrip("\n").split("\t"); out.append((p[0], p[1], p[2] if len(p) > 2 else ""))
+    return out
+def bundled():
+    """Project-owned wallpapers shipped in wallpapers/bundled/ (bundled.tsv: slug, title, author, license). Always installed,
+    never fetched, never overwritten by generated fallbacks; the first one is the default wallpaper."""
+    out = []; d = os.path.join(WP, "bundled"); p = os.path.join(d, "bundled.tsv")
+    if os.path.exists(p):
+        for l in open(p):
+            f = l.rstrip("\n").split("\t")
+            if len(f) >= 4 and not l.startswith("#") and os.path.exists(os.path.join(d, f[0] + ".jpg")):
+                out.append((f[0], {"title": f[1], "author": f[2], "license": f[3], "license_url": "", "source": "wallpapers/bundled/", "orig": "bundled", "category": "bundled"}))
     return out
 def lock_read():
     p = os.path.join(WP, "wallpapers.lock"); d = {}
@@ -249,6 +260,12 @@ def main():
     if not (shutil.which("magick") or shutil.which("convert")) and a.fallback != "always":
         print("  note: ImageMagick not found, real photos cannot be converted (pacman -S imagemagick); generated fallback will be used")
     ents = entries()
+    bund = bundled()
+    need = len(bund) if len(bund) >= 2 else NEED                            # the bundled pair is a complete wallpaper set on its own: no generated gradients needed
+    for slug, m in bund:                                                    # bundled wallpapers: copied every run, offline or not
+        src = os.path.join(WP, "bundled", slug + ".jpg"); dst = os.path.join(WP, slug + ".jpg")
+        if not os.path.exists(dst) or sha(src, "sha256") != sha(dst, "sha256"): shutil.copyfile(src, dst)
+        lock[slug + ".jpg"] = sha(dst, "sha256"); print("  bundle %-28s project wallpaper" % slug)
     for _once in (0,):
         for slug, title, cat in ents:
             dst = os.path.join(WP, slug + ".jpg"); meta_p = os.path.join(WP, ".meta", slug + ".json")
@@ -288,9 +305,9 @@ def main():
         if slug in failed and os.path.exists(dst) and not (os.path.exists(meta_p) and json.load(open(meta_p)).get("generated")) \
            and slug not in [r[0] for r in manual_rows]:
             real[slug] = {"title": title, "author": "see wallpapers/manual.tsv or source", "license": "user supplied", "source": "", "license_url": "", "orig": "manual", "category": cat}
-    avail = len(real) + len([r for r in manual_rows if r[0] not in real])
+    avail = len(real) + len([r for r in manual_rows if r[0] not in real]) + len(bund)
     generated = {}
-    if a.fallback != "never" and avail < NEED:
+    if a.fallback != "never" and avail < need:
         for slug, title, cat in ents:
             if slug in real or any(r[0] == slug for r in manual_rows): continue
             dst = os.path.join(WP, slug + ".jpg"); meta_p = os.path.join(WP, ".meta", slug + ".json")
@@ -302,7 +319,7 @@ def main():
             print("  gen    %-28s deterministic fallback" % slug)
         print("\nWARNING: only %d real photo(s) available (offline, rate-limited or blocked): %d generated gradient wallpaper(s) were added.\n"
               "         They are valid placeholders matching wallpapers/list.tsv. Re-run tools/fetch-wallpapers.sh online for the real photos." % (avail, len(generated)))
-    rows = []
+    rows = [(slug, m, False) for slug, m in bund]                         # bundled wallpapers always come first (= default)
     for slug, title, cat in ents:                                         # list order = default priority
         if slug in real: rows.append((slug, real[slug], False))
         elif slug in generated: rows.append((slug, generated[slug], True))
@@ -319,8 +336,8 @@ def main():
     open(os.path.join(WP, "DEFAULT"), "w").write(first + "\n")
     n = len(rows)
     print("\n%d wallpaper(s) available (%d generated); default = %s" % (n, len(generated), first or "none"))
-    if n < NEED:
+    if n < need:
         print("\nNeed at least %d photos. Drop 3840x2160+ JPEGs into %s named <slug>.jpg (slugs in list.tsv), or any name plus a line in\n"
-              "wallpapers/manual.tsv:  slug<TAB>title<TAB>author<TAB>license<TAB>source-url   (public domain / CC0 only), then re-run." % (NEED, WP)); return 2
+              "wallpapers/manual.tsv:  slug<TAB>title<TAB>author<TAB>license<TAB>source-url   (public domain / CC0 only), then re-run." % (need, WP)); return 2
     return 0
 sys.exit(main())
