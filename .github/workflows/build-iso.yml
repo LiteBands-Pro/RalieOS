@@ -20,6 +20,9 @@ jobs:
     steps:
       - name: Bootstrap Arch build environment
         run: |
+          systemd-machine-id-setup
+          mkdir -p /run/systemd/nspawn
+          mount -t tmpfs tmpfs /run/systemd/nspawn
           pacman-key --init
           pacman-key --populate archlinux
           pacman -Syu --noconfirm --needed base-devel git archiso devtools gnupg python xorriso squashfs-tools libisoburn dosfstools mtools edk2-ovmf
