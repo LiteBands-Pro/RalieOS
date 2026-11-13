@@ -85,3 +85,9 @@ Not verified on hardware: the Hyprland keywords (misc:vfr, misc:vrr) on 0.54 and
 
 ## RAM diet (goal 350 MB projected, < 500 MB real)
 MALLOC_ARENA_MAX=2 for the session and all systemd units, wallpaper decoded at <= 2560 px, docs/RAM.md re-summed (334 MB projected), tests/test-ram-budget.sh, measure.sh reports both limits. Projection only: nothing measured.
+
+## Border fixes (shell QML, tokens only)
+- `SettingsApp.qml`: added a 1px `Theme.border` outline around the Settings window (it had none, so the light-theme edge vanished); Solid color tile selected border 3px -> 2px (`Theme.accent` selected, 1px `Theme.border` otherwise).
+- `Layouts.qml`: layout tiles were 2px at rest; now 1px `Theme.border`.
+- `Overview.qml` (~66, ~106): already 1px card / 2px `Theme.accent` selected; no change needed.
+- Not changed: `Lock.qml`, greeter, tokens. Note: light `border` on `surface` is 1.31:1 and on `bg` 1.16:1 (dark 1.29 / 1.43); borders are not covered by `tools/check-contrast.py`. Darkening them means editing `design/tokens.json`.

@@ -42,7 +42,7 @@ PanelWindow {
                     required property var modelData
                     spacing: 8
                     Rectangle {
-                        width: 128; height: 80; radius: 8; color: "transparent"; border.width: 2; border.color: Theme.border
+                        width: 128; height: 80; radius: 8; color: "transparent"; border.width: 1; border.color: Theme.border
                         Repeater {
                             model: modelData.z
                             Rectangle {

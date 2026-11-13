@@ -17,6 +17,8 @@ FloatingWindow {
     minimumSize: Qt.size(implicitWidth, implicitHeight)
     maximumSize: Qt.size(implicitWidth, implicitHeight)
     onVisibleChanged: if (!visible) Sys.settings = false
+    // window outline: 1px hairline so the light-theme window edge is defined against the desktop
+    Rectangle { anchors.fill: parent; z: 100; color: "transparent"; border.width: 1; border.color: Theme.border }
     property string tab: "appearance"
     property bool nvidia: false
     function run(argv) { Quickshell.execDetached(argv) }
@@ -164,7 +166,7 @@ FloatingWindow {
                         height: wcard.tw * 9 / 16
                         radius: Theme.rMd
                         color: Theme.bg
-                        border.width: Settings.wallpaper === "plain" ? 3 : 1
+                        border.width: Settings.wallpaper === "plain" ? 2 : 1
                         border.color: Settings.wallpaper === "plain" ? Theme.accent : Theme.border
                         Txt { anchors.centerIn: parent; variant: "label"; text: "Solid color"; color: Theme.dim }
                         HoverHandler { cursorShape: Qt.PointingHandCursor }
