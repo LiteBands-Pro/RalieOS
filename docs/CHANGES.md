@@ -93,4 +93,4 @@ MALLOC_ARENA_MAX=2 for the session and all systemd units, wallpaper decoded at <
 - Not changed: `Lock.qml`, greeter, tokens. Note: light `border` on `surface` is 1.31:1 and on `bg` 1.16:1 (dark 1.29 / 1.43); borders are not covered by `tools/check-contrast.py`. Darkening them means editing `design/tokens.json`.
 
 ## CI: nspawn scope failure
-- `scripts/container-entrypoint.sh`: wrap `systemd-nspawn` with `--register=no --keep-unit` inside the build container. Without systemd/dbus there, mkarchroot/arch-nspawn failed with "Failed to allocate scope ... Parent died too early" (exit 1) at the build-chroot step.
+- `scripts/container-entrypoint.sh`: wrap `systemd-nspawn` (replace the binary, keep the original as `.real`) with `--register=no --keep-unit` inside the build container. Without systemd/dbus there, mkarchroot/arch-nspawn failed with "Failed to allocate scope ... Parent died too early" (exit 1) at the build-chroot step.
