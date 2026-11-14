@@ -19,6 +19,11 @@ if [ -n "$NSPAWN" ] && [ ! -e "$NSPAWN.real" ]; then
   chmod +x "$NSPAWN"
   echo "==> systemd-nspawn wrapped (--register=no --keep-unit): $NSPAWN"
 fi
+# nspawn needs (1) a host machine-id and (2) its propagate dir on a tmpfs: on Docker's overlay /run it refuses to clean up
+# ("Failed to retrieve machine ID" / "Attempted to remove disk file system under /run/systemd/nspawn/propagate/... and we can't allow that").
+[ -s /etc/machine-id ] || tr -d - < /proc/sys/kernel/random/uuid > /etc/machine-id
+mkdir -p /run/systemd/nspawn
+mountpoint -q /run/systemd/nspawn || mount -t tmpfs -o mode=755 tmpfs /run/systemd/nspawn
 ./scripts/build.sh
 cp -v out/*.iso /out/
 ( cd /out && sha256sum ./*.iso > SHA256SUMS )

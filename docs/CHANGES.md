@@ -97,3 +97,4 @@ MALLOC_ARENA_MAX=2 for the session and all systemd units, wallpaper decoded at <
 
 ## CI: engine detection
 - `scripts/build-container.sh`: `ENGINE=` detection used `a && echo docker || b && echo podman`, which prints both names when Docker exists (`'docker\npodman': command not found`, exit 127). Replaced with if/elif.
+- `scripts/container-entrypoint.sh`: create `/etc/machine-id` and mount a tmpfs on `/run/systemd/nspawn` in the build container (nspawn: "Failed to retrieve machine ID" and "Attempted to remove disk file system under /run/systemd/nspawn/propagate/...").
