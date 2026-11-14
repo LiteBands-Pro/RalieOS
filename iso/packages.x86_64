@@ -49,7 +49,6 @@ vulkan-virtio
 spice-vdagent
 qemu-guest-agent
 virtualbox-guest-utils
-smem
 btop
 perf
 python
