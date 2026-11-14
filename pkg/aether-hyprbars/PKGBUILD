@@ -30,7 +30,8 @@ build() {
   if [ -f meson.build ]; then meson setup build --buildtype=release && ninja -C build; else make all; fi
 }
 package() {
-  so=$(find hyprland-plugins/hyprbars -name 'hyprbars.so' -type f | head -1)
+  # Makefile builds hyprbars.so, the meson build (this commit) produces libhyprbars.so
+  so=$(find hyprland-plugins/hyprbars \( -name 'hyprbars.so' -o -name 'libhyprbars.so' \) -type f | head -1)
   [ -n "$so" ] || { echo "hyprbars.so not built"; return 1; }
   install -Dm755 "$so" "$pkgdir/usr/lib/hyprland/plugins/libhyprbars.so"
 }
