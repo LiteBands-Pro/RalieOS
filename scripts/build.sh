@@ -95,6 +95,10 @@ echo "==> 1/6 pinned mirrorlist ($ARCHIVE_DATE)"
 echo "Server = https://archive.archlinux.org/repos/$ARCHIVE_DATE/\$repo/os/\$arch" > "$B/mirrorlist"
 sed "s|@MIRRORLIST@|$B/mirrorlist|; s|@REPO@|$B/repo|" iso/pacman.conf.in > "$B/pacman.conf"
 sed '/^\[aether\]/,$d' "$B/pacman.conf" > "$B/pacman-chroot.conf"     # chroot/check config: official repos only
+# arch-nspawn/mkarchroot copy this file INTO the chroot, where the host path $B/mirrorlist does not exist
+# ("config file .../build/mirrorlist could not be read"): inline the Server line instead of Include-ing the file.
+sed -i "s|^Include *= *$B/mirrorlist\$|Server = https://archive.archlinux.org/repos/$ARCHIVE_DATE/\\\$repo/os/\\\$arch|" "$B/pacman-chroot.conf"
+! grep -q "^Include.*$B/mirrorlist" "$B/pacman-chroot.conf" || die "pacman-chroot.conf still includes the host mirrorlist"
 echo "$ARCHIVE_DATE" > snapshot
 if [ -n "$AETHER_REPO_URL" ]; then echo "$AETHER_REPO_URL" > repo-url; else rm -f repo-url; fi
 
