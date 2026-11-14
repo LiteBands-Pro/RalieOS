@@ -21,11 +21,15 @@ jobs:
       - name: Bootstrap Arch build environment
         run: |
           systemd-machine-id-setup
-          mkdir -p /run/systemd/nspawn
+          mkdir -p /run/systemd/nspawn /run/dbus
           mount -t tmpfs tmpfs /run/systemd/nspawn
           pacman-key --init
           pacman-key --populate archlinux
-          pacman -Syu --noconfirm --needed base-devel git archiso devtools gnupg python xorriso squashfs-tools libisoburn dosfstools mtools edk2-ovmf
+          pacman -Syu --noconfirm --needed base-devel git archiso devtools gnupg python xorriso squashfs-tools libisoburn dosfstools mtools edk2-ovmf dbus
+          dbus-uuidgen --ensure
+          dbus-daemon --system --fork
+          printf '#!/bin/sh\nexec /usr/bin/systemd-nspawn --register=no "$@"\n' > /usr/local/bin/systemd-nspawn
+          chmod +x /usr/local/bin/systemd-nspawn
 
       - uses: actions/checkout@v4
 
