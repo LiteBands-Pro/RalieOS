@@ -165,10 +165,16 @@ fi
 CAL_SEED=(python python-yaml python-jsonschema qt6-base qt6-svg qt6-declarative qt6-tools)
 arch-nspawn -C "$B/pacman-chroot.conf" "$CHROOT/root" pacman -Syu --noconfirm --needed "${CAL_SEED[@]}"
 
+# makechrootpkg runs makepkg as the INVOKING user taken from $SUDO_USER; as plain root (CI container, root shell) that is empty and it
+# dies with "id: '': no such user" + sudo usage + "Could not download sources". Give it a real unprivileged user.
+BUILD_USER=${SUDO_USER:-}
+{ [ -n "$BUILD_USER" ] && [ "$BUILD_USER" != root ]; } || BUILD_USER=builder
+id "$BUILD_USER" >/dev/null 2>&1 || useradd -m -u 1001 -s /bin/bash "$BUILD_USER"
 build_pkg() {  # $1 = dir containing PKGBUILD; further args go to makechrootpkg (e.g. -I <pkgfile>)
   local dir=$1 f; shift
   rm -f "$dir"/*.pkg.tar.zst "$dir"/*.pkg.tar.zst.sig
-  ( cd "$dir" && makechrootpkg -c -r "$CHROOT" "$@" ) || return 1
+  chown -R "$BUILD_USER" "$dir"        # makepkg (as $BUILD_USER) downloads sources and writes the package here
+  ( cd "$dir" && SUDO_USER=$BUILD_USER makechrootpkg -c -r "$CHROOT" "$@" ) || return 1
   for f in "$dir"/*.pkg.tar.zst; do
     [ -e "$f" ] || die "makechrootpkg produced no package in $dir"
     if [ "$SIGN" = 1 ]; then
