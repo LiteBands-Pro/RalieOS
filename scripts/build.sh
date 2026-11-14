@@ -183,9 +183,18 @@ build_pkg() {  # $1 = dir containing PKGBUILD; further args go to makechrootpkg 
     fi
     cp "$f" "$REPO/"
   done
+  # repo-add's own --sign/--verify failed on the 2nd package ("gpg: no signed data ... Database signature was NOT valid!"):
+  # update the db unsigned, then sign + verify it ourselves with the same gpg call that signs the packages.
   ( cd "$REPO"
-    if [ "$SIGN" = 1 ]; then repo-add -q --sign --key "$FP" --verify aether.db.tar.zst ./*.pkg.tar.zst
-    else repo-add -q aether.db.tar.zst ./*.pkg.tar.zst; fi )
+    repo-add -q aether.db.tar.zst ./*.pkg.tar.zst
+    if [ "$SIGN" = 1 ]; then
+      for d in aether.db.tar.zst aether.files.tar.zst; do
+        rm -f "$d.sig"
+        gpg --homedir "$GNUPGHOME" --batch --yes --pinentry-mode loopback --detach-sign --no-armor -u "$FP" -o "$d.sig" "$d"
+        gpg --homedir "$GNUPGHOME" --batch --verify "$d.sig" "$d" 2>/dev/null || die "signature check of $d failed"
+      done
+      ln -sf aether.db.tar.zst.sig aether.db.sig; ln -sf aether.files.tar.zst.sig aether.files.sig
+    fi )
 }
 repo_pkg_args() {  # -I arguments for already-built [aether] packages (chroot builds do not see the local repo)
   local n f; for n in "$@"; do for f in "$REPO/$n"-[0-9]*.pkg.tar.zst; do [ -e "$f" ] && printf '%s\n' -I "$f"; done; done
