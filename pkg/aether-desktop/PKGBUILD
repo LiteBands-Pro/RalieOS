@@ -38,7 +38,8 @@ package() {
   install -d "$d/usr/share/aether/brand"; install -m644 "$g"/logo/*.png "$d/usr/share/aether/brand/"
   install -d "$d/usr/share/icons"; cp -r "$g/icons/hicolor" "$d/usr/share/icons/"
   install -d "$d/usr/share/sounds"; cp -r "$g/sounds/aether" "$d/usr/share/sounds/aether"
-  install -Dm644 "$g/foot/foot.ini" "$d/etc/xdg/foot/foot.ini"
+  # foot owns /etc/xdg/foot/foot.ini: ship ours as the per-user default instead (aether-theme rewrites it per theme anyway)
+  install -Dm644 "$g/foot/foot.ini" "$d/etc/skel/.config/foot/foot.ini"
   # compositor config (main.conf is upgrade-safe; skel only sources it)
   install -Dm644 config/hypr/hyprland.conf "$d/usr/share/aether/hypr/main.conf"
   install -Dm644 config/hypr/motion.conf "$d/usr/share/aether/hypr/motion.conf"
@@ -74,7 +75,8 @@ package() {
   install -Dm644 config/etc/systemd/aether-snapshot-notice.service "$d/usr/lib/systemd/system/aether-snapshot-notice.service"
   install -Dm644 config/etc/udev/60-aether-power.rules "$d/usr/lib/udev/rules.d/60-aether-power.rules"
   install -Dm644 config/etc/org.aether.policy "$d/usr/share/polkit-1/actions/org.aether.policy"
-  install -Dm644 config/etc/hyprland-portals.conf "$d/usr/share/xdg-desktop-portal/hyprland-portals.conf"
+  # hyprland owns /usr/share/xdg-desktop-portal/hyprland-portals.conf: the /etc copy overrides it without a file conflict
+  install -Dm644 config/etc/hyprland-portals.conf "$d/etc/xdg-desktop-portal/hyprland-portals.conf"
   [ -f snapshot ] && install -Dm644 snapshot "$d/usr/share/aether/snapshot"
   [ -f repo-url ] && install -Dm644 repo-url "$d/usr/share/aether/repo-url"
   # desktop entries
