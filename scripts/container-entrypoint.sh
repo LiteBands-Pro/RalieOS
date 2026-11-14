@@ -9,6 +9,12 @@ ln -s /cache/build "$W/build"
 cd "$W"
 # pacman-key/gpg need a sane tty-less environment
 export GPG_TTY=; export LANG=C.UTF-8
+# No systemd/dbus runs inside this container, so systemd-nspawn (used by mkarchroot/arch-nspawn/makechrootpkg via devtools)
+# dies with "Failed to allocate scope: Launch helper exited ..." / "Parent died too early". Skip machine registration + scope allocation.
+if [ -x /usr/bin/systemd-nspawn ]; then
+  printf '#!/bin/sh\nexec /usr/bin/systemd-nspawn --register=no --keep-unit "$@"\n' > /usr/local/bin/systemd-nspawn
+  chmod +x /usr/local/bin/systemd-nspawn
+fi
 ./scripts/build.sh
 cp -v out/*.iso /out/
 ( cd /out && sha256sum ./*.iso > SHA256SUMS )
