@@ -14,6 +14,9 @@ userdel -r aether 2>/dev/null || true
 rm -f /etc/sudoers.d/aether-live /etc/systemd/system/getty@tty1.service.d/autologin.conf
 # greetd: live.toml (initial_session autologin) -> installed.toml (greeter login). aether-preinstall already did this; redo = idempotent.
 install -Dm644 /usr/share/aether/greetd/installed.toml /etc/greetd/config.toml || bad "cannot install greetd installed.toml"
+# boot target + display manager (idempotent; works in a chroot: only creates symlinks). display-manager.service -> greetd.service, default -> graphical.target
+systemctl set-default graphical.target >/dev/null 2>&1 || ln -sfn /usr/lib/systemd/system/graphical.target /etc/systemd/system/default.target
+systemctl enable greetd.service >/dev/null 2>&1 || bad "cannot enable greetd.service"
 # initramfs: the live image's archiso hooks (memdisk/archiso/archiso_loop_mnt...) wait for /dev/disk/by-label/AETHER_* forever on a
 # real disk (the dev-disk-by-label timeout). Remove every archiso drop-in/preset; our own HOOKS are written below.
 rm -f /etc/mkinitcpio.conf.d/archiso.conf /etc/mkinitcpio.conf.d/*archiso*.conf /etc/mkinitcpio.d/archiso.preset
@@ -58,6 +61,13 @@ g=/etc/default/grub
 setg() { grep -q "^#\?$1=" $g && sed -i "s|^#\?$1=.*|$1=$2|" $g || echo "$1=$2" >> $g; }
 setg GRUB_TIMEOUT 2; setg GRUB_THEME '"/boot/grub/themes/aether/theme.txt"'; setg GRUB_DISABLE_OS_PROBER false
 setg GRUB_DISTRIBUTOR '"Aether OS"'; setg GRUB_GFXMODE auto; setg GRUB_GFXPAYLOAD_LINUX keep
+# quiet graphical boot: Calamares already added these; make sure (idempotent, keeps cryptdevice= etc.)
+cur=$(sed -n "s/^GRUB_CMDLINE_LINUX_DEFAULT=[\"']\(.*\)[\"']\$/\1/p" $g | head -n1)
+cur=$(printf '%s' "$cur" | sed -E 's/(^| )loglevel=[0-9]+//g; s/^ //')      # one loglevel only: ours
+for p in quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0; do
+  case " $cur " in *" $p "*) ;; *) cur="$cur $p" ;; esac
+done
+setg GRUB_CMDLINE_LINUX_DEFAULT "\"${cur# }\""
 
 # 5. initramfs: Plymouth + (optional) LUKS + overlayfs hook so snapshots boot read-write in RAM
 # Busybox init: `plymouth` must precede `encrypt` (Plymouth then draws the passphrase prompt; the old plymouth-encrypt hook no longer exists).
@@ -84,13 +94,16 @@ if [ "$luks" = 1 ]; then
     grep -q '^FILES=.*crypto_keyfile.bin' /etc/mkinitcpio.conf.d/10-aether.conf || bad "FILES=(/crypto_keyfile.bin) not set: LUKS will prompt twice"
   fi
 fi
-plymouth-set-default-theme aether 2>/dev/null || true
+plymouth-set-default-theme aether >/dev/null 2>&1 || bad "plymouth-set-default-theme aether failed"
+grep -qs '^Theme=aether$' /etc/plymouth/plymouthd.conf || bad "Plymouth default theme is not aether (/etc/plymouth/plymouthd.conf)"
 mkinitcpio -P || bad "mkinitcpio failed"
 chmod 600 /boot/initramfs-linux*.img 2>/dev/null || true    # images may embed the LUKS keyfile
 
 # 6. snapshots (Btrfs only), then final GRUB config
 /usr/lib/aether/aether-setup-snapshots || log "snapshots skipped"
 grub-mkconfig -o /boot/grub/grub.cfg
+# our own menu entries read "Aether OS" (not "Aether OS GNU/Linux" / "... Linux"); os-prober entries for other systems are left alone
+sed -i -E "s/^(menuentry '|submenu '|menuentry \"|submenu \")Aether OS (GNU\/)?Linux/\1Aether OS/; s/Advanced options for Aether OS (GNU\/)?Linux/Advanced options for Aether OS/" /boot/grub/grub.cfg
 
 # 7. final assertions: nothing from the live session may survive into the installed system
 id aether >/dev/null 2>&1                                  && bad "live user 'aether' still exists"
@@ -102,7 +115,17 @@ for img in /boot/initramfs-linux.img /boot/initramfs-linux-fallback.img; do
   [ -s "$img" ] || { bad "$img was not generated"; continue; }
   lsinitcpio -a "$img" 2>/dev/null | grep -qi archiso && bad "$img still contains archiso hooks (boot would hang on dev-disk-by-label)"
 done
+# boot-hang guard: greetd must not wait for plymouth-quit-wait, which itself must be time-limited (else "Hold until boot process finishes up ... no limit")
+[ "$(readlink -f /etc/systemd/system/default.target)" = /usr/lib/systemd/system/graphical.target ] || bad "default.target is not graphical.target"
+[ "$(readlink -f /etc/systemd/system/display-manager.service)" = /usr/lib/systemd/system/greetd.service ] || bad "display-manager.service does not point at greetd.service"
+grep -qs '^Before=plymouth-quit-wait.service' /usr/lib/systemd/system/greetd.service.d/aether.conf || bad "greetd.service drop-in missing Before=plymouth-quit-wait.service"
+grep -qs '^After=.*plymouth-quit' /usr/lib/systemd/system/greetd.service.d/aether.conf && bad "greetd.service drop-in orders greetd after plymouth-quit*: boot deadlock"
+grep -qs '^JobTimeoutSec=10s' /usr/lib/systemd/system/plymouth-quit-wait.service.d/aether.conf || bad "plymouth-quit-wait.service drop-in (JobTimeoutSec) missing"
 [ -s /boot/grub/grub.cfg ] || bad "/boot/grub/grub.cfg missing"
+grep -E "^menuentry ['\"]Arch" /boot/grub/grub.cfg 2>/dev/null | grep -qv ' (on ' && bad "grub.cfg still has an 'Arch' menu entry for this system"
+grep -qs "^menuentry ['\"]Aether OS" /boot/grub/grub.cfg || bad "grub.cfg has no 'Aether OS' menu entry"
+grep -qs 'splash' /etc/default/grub && grep -qs 'vt.global_cursor_default=0' /etc/default/grub || bad "quiet/splash kernel parameters missing from /etc/default/grub"
+grep -qi 'arch linux' /etc/os-release /etc/issue /etc/lsb-release 2>/dev/null && bad "os-release/issue/lsb-release still mention Arch Linux"
 grep -qs 'archisobasedir\|archisosearchuuid\|archisolabel' /boot/grub/grub.cfg && bad "grub.cfg carries archiso kernel parameters"
 [ "$(passwd -S root 2>/dev/null | awk '{print $2}')" = L ] || bad "root account is not locked"
 if [ "$problems" -gt 0 ]; then echo "[aether-postinstall] FINISHED WITH $problems PROBLEM(S): do not use this install" >&2; exit 1; fi

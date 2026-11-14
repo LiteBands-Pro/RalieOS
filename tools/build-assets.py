@@ -105,6 +105,7 @@ def logos(out):
     put(out, "plymouth/lockup.png", rd("aether-lockup.png"))
     put(out, "plymouth/bar.png", solid(8, 8, rgb(PAL["dark"]["text"]))); put(out, "plymouth/bar-accent.png", solid(8, 8, rgb(ACC["blue"])))
     put(out, "grub/select_c.png", solid(8, 8, rgb(PAL["dark"]["raised"])))
+    put(out, "syslinux/splash.png", solid(640, 480, rgb(PAL["dark"]["bg"])))    # BIOS live menu: flat navy, replaces archiso's Arch logo
 
 def tone(out, name, notes, vol=0.35, sr=44100):
     fr = bytearray()

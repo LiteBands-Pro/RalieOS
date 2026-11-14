@@ -275,6 +275,10 @@ A=$PROFILE/airootfs
 # single source of truth for the live session's greetd config (installed.toml replaces it during install)
 install -Dm644 config/etc/greetd/live.toml "$A/etc/greetd/config.toml"
 grep -q '^\[initial_session\]' "$A/etc/greetd/config.toml" || die "live greetd config lost its [initial_session] (live autologin)"
+# boot-hang guard (Plymouth <-> greetd ordering + plymouth-quit-wait timeout): same single-source drop-ins the aether-desktop package ships;
+# the /etc copy (same file name = it wins over /usr/lib) keeps the live image correct even if the repo package is stale
+install -Dm644 config/etc/greetd-plymouth.conf "$A/etc/systemd/system/greetd.service.d/aether.conf"
+install -Dm644 config/etc/plymouth-quit-wait.conf "$A/etc/systemd/system/plymouth-quit-wait.service.d/aether.conf"
 sed -i "s|@AETHER_URL@|$AETHER_URL|g" "$A/etc/os-release"
 # live user
 echo 'aether:x:1000:1000::/home/aether:/bin/bash' >> "$A/etc/passwd"
@@ -292,13 +296,33 @@ S=$A/etc/systemd/system; mkdir -p "$S/multi-user.target.wants" "$S/sockets.targe
 for u in NetworkManager bluetooth power-profiles-daemon aether-power nftables; do ln -sf "/usr/lib/systemd/system/$u.service" "$S/multi-user.target.wants/$u.service"; done
 ln -sf /etc/systemd/system/pacman-init.service "$S/multi-user.target.wants/pacman-init.service"   # keyring init on live boot (unit shipped in iso/airootfs)
 ln -sf /usr/lib/systemd/system/cups.socket "$S/sockets.target.wants/cups.socket"
-ln -sf /usr/lib/systemd/system/graphical.target "$S/default.target"; ln -sf /usr/lib/systemd/system/greetd.service "$S/display-manager.service"
+ln -sfn /usr/lib/systemd/system/graphical.target "$S/default.target"; ln -sfn /usr/lib/systemd/system/greetd.service "$S/display-manager.service"
+# boot must reach graphical.target through greetd, and greetd must never wait for plymouth-quit-wait (that was the "no limit" hang)
+[ "$(readlink "$S/default.target")" = /usr/lib/systemd/system/graphical.target ] || die "default.target is not graphical.target"
+[ "$(readlink "$S/display-manager.service")" = /usr/lib/systemd/system/greetd.service ] || die "display-manager.service does not point at greetd.service"
+g=$S/greetd.service.d/aether.conf; q=$S/plymouth-quit-wait.service.d/aether.conf
+grep -q '^Before=plymouth-quit-wait.service' "$g" && grep -q '^Conflicts=getty@tty1.service plymouth-quit-wait.service' "$g" \
+  && grep -q '^ExecStartPre=-/usr/bin/plymouth quit --retain-splash' "$g" || die "greetd drop-in lost its Plymouth ordering"
+grep -E '^After=.*plymouth-quit' "$g" && die "greetd drop-in orders greetd after plymouth-quit*: boot deadlock"
+grep -q '^JobTimeoutSec=10s' "$q" || die "plymouth-quit-wait.service has no fail-safe JobTimeoutSec"
 for s in pipewire pipewire-pulse; do ln -sf "/usr/lib/systemd/user/$s.socket" "$A/etc/systemd/user/sockets.target.wants/$s.socket"; done
 ln -sf /usr/lib/systemd/user/wireplumber.service "$A/etc/systemd/user/default.target.wants/wireplumber.service"
 # boot entries: branding, RAM-light live overlay, quiet
-grep -rl 'Arch Linux install medium' "$PROFILE" 2>/dev/null | xargs -r sed -i 's/Arch Linux install medium/Aether OS (Try or Install)/g; s/Arch Linux/Aether OS/g'
-sed -i 's|^\(APPEND .*archisobasedir=[^ ]*\)|\1 cow_spacesize=1G quiet loglevel=3|' "$PROFILE"/syslinux/*.cfg
-sed -i 's|^\(options .*archisobasedir=[^ ]*\)|\1 cow_spacesize=1G quiet loglevel=3|' "$PROFILE"/efiboot/loader/entries/*.conf
+# boot menus (syslinux, systemd-boot, grub): no Arch name or logo anywhere. releng also has "MENU TITLE Arch Linux" in files that do not say
+# "install medium", and a splash.png carrying the Arch logo: rename every boot-menu text file, swap the splash for the flat navy one.
+python3 tools/build-assets.py "$B/assets" >/dev/null || die "asset generation failed"
+cp "$B/assets/syslinux/splash.png" "$PROFILE/syslinux/splash.png"
+boot_dirs=(); for d in syslinux efiboot grub; do [ -d "$PROFILE/$d" ] && boot_dirs+=("$PROFILE/$d"); done
+grep -rIl 'Arch Linux' "${boot_dirs[@]}" 2>/dev/null | xargs -r sed -i 's/Arch Linux install medium/Aether OS (Try or Install)/g; s/Arch Linux/Aether OS/g'
+# quiet, Plymouth splash, no cursor blink, no udev/kernel chatter
+KP='cow_spacesize=1G quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0'
+sed -i "s|^\(APPEND .*archisobasedir=[^ ]*\)|\1 $KP|" "$PROFILE"/syslinux/*.cfg
+sed -i "s|^\(options .*archisobasedir=[^ ]*\)|\1 $KP|" "$PROFILE"/efiboot/loader/entries/*.conf
+[ -d "$PROFILE/grub" ] && for f in "$PROFILE"/grub/*.cfg; do sed -i "s|^\([[:space:]]*linux .*archisobasedir=[^ ]*\)|\1 $KP|" "$f"; done
+if grep -rIiq 'arch linux' "${boot_dirs[@]}"; then grep -rIin 'arch linux' "${boot_dirs[@]}" >&2; die "Arch Linux text left in the boot menus"; fi
+cmp -s "$B/assets/syslinux/splash.png" "$PROFILE/syslinux/splash.png" || die "syslinux splash.png is not the Aether one"
+grep -q 'quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0' "$PROFILE"/syslinux/archiso_sys-linux.cfg "$PROFILE"/efiboot/loader/entries/01-archiso-linux.conf 2>/dev/null \
+  || echo "  (note: could not confirm the boot parameters in the releng entry files: check the generated menus)" >&2
 
 echo "==> 6/6 mkarchiso"
 mkarchiso -v -w "$B/work" -o "$OUT" "$PROFILE"

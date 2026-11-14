@@ -2,5 +2,5 @@
 vt = 1
 
 [default_session]
-command = "cage -s -- qs -p /usr/share/aether/greeter"
+command = "aether-session greeter"
 user = "greeter"

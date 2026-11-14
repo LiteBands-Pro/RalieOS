@@ -29,8 +29,9 @@ pc=$(sed -n 's/^HYPRBARS_COMMIT=//p' pkg/pin.env); pk=$(sed -n 's/^_commit=//p' 
 grep -qE '^ARCHIVE_DATE=[0-9]{4}/[0-9]{2}/[0-9]{2}$' pkg/pin.env || { echo "FAIL: pin.env ARCHIVE_DATE format"; fail=1; }
 # every packages.x86_64 entry required by the task
 for p in rsync squashfs-tools nftables vulkan-virtio spice-vdagent qemu-guest-agent virtualbox-guest-utils aether-keyring; do grep -qx "$p" iso/packages.x86_64 || { echo "FAIL: package $p missing"; fail=1; }; done
-# greetd uses start-hyprland when available
-for f in config/etc/greetd/live.toml iso/airootfs/etc/greetd/config.toml; do grep -q start-hyprland "$f" || { echo "FAIL: $f"; fail=1; }; done
+# greetd autologin goes through aether-session, which uses start-hyprland when available
+for f in config/etc/greetd/live.toml iso/airootfs/etc/greetd/config.toml; do grep -q "aether-session hyprland" "$f" || { echo "FAIL: $f"; fail=1; }; done
+grep -q start-hyprland bin/aether-session || { echo "FAIL: bin/aether-session lost start-hyprland"; fail=1; }
 # NotifCard sanitizer behaviour (same regex chain as shell/NotifCard.qml, run under node)
 if command -v node >/dev/null; then node -e '
 const s=t=>String(t||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/&lt;(\/?)([biu])&gt;/gi,"<$1$2>");

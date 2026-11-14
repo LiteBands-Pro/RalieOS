@@ -60,6 +60,7 @@ package() {
   install -Dm644 config/etc/greetd/installed.toml "$d/usr/share/aether/greetd/installed.toml"
   install -Dm644 config/etc/greetd/live.toml "$d/usr/share/aether/greetd/live.toml"
   install -Dm644 config/etc/greetd-plymouth.conf "$d/usr/lib/systemd/system/greetd.service.d/aether.conf"
+  install -Dm644 config/etc/plymouth-quit-wait.conf "$d/usr/lib/systemd/system/plymouth-quit-wait.service.d/aether.conf"
   install -Dm644 config/etc/pam.d/aether-lock "$d/etc/pam.d/aether-lock"
   install -Dm644 config/etc/pam.d/aether-lock-fp "$d/etc/pam.d/aether-lock-fp"
   install -Dm644 config/etc/systemd/memory.conf "$d/etc/systemd/system.conf.d/50-aether-memory.conf"; install -Dm644 config/etc/systemd/memory.conf "$d/etc/systemd/user.conf.d/50-aether-memory.conf"
