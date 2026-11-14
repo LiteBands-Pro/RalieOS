@@ -94,3 +94,6 @@ MALLOC_ARENA_MAX=2 for the session and all systemd units, wallpaper decoded at <
 
 ## CI: nspawn scope failure
 - `scripts/container-entrypoint.sh`: wrap `systemd-nspawn` (replace the binary, keep the original as `.real`) with `--register=no --keep-unit` inside the build container. Without systemd/dbus there, mkarchroot/arch-nspawn failed with "Failed to allocate scope ... Parent died too early" (exit 1) at the build-chroot step.
+
+## CI: engine detection
+- `scripts/build-container.sh`: `ENGINE=` detection used `a && echo docker || b && echo podman`, which prints both names when Docker exists (`'docker\npodman': command not found`, exit 127). Replaced with if/elif.

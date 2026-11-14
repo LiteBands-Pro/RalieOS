@@ -4,7 +4,9 @@
 # Env passthrough: AETHER_URL AETHER_REPO_URL CALAMARES_AUR_COMMIT AETHER_ARCHIVE_DATE=YYYY/MM/DD ; ENGINE=docker|podman ; PLATFORM=linux/amd64
 set -euo pipefail
 cd "$(dirname "$0")/.."
-ENGINE=${ENGINE:-$(command -v docker >/dev/null && echo docker || command -v podman >/dev/null && echo podman || true)}
+if [ -z "${ENGINE:-}" ]; then   # (a && b || c && d) printed BOTH names when docker exists -> "docker\npodman": command not found
+  if command -v docker >/dev/null; then ENGINE=docker; elif command -v podman >/dev/null; then ENGINE=podman; else ENGINE=; fi
+fi
 [ -n "$ENGINE" ] || { echo "Install Docker or Podman first."; exit 1; }
 PLATFORM=${PLATFORM:-linux/amd64}      # on ARM hosts (Apple Silicon, Pi) this runs under qemu emulation: works, but expect 5-10x slower
 IMG=aether-builder
