@@ -1,32 +1,61 @@
-# Aether GRUB theme: solid colors only
-desktop-color: "#1F2235"
+# Aether GRUB theme: flat, solid colors (design/tokens.json dark palette)
+# Fonts: aether-postinstall swaps "Unifont Regular 16" for a generated Inter .pf2 when grub-mkfont and inter-font are available.
+desktop-color: "#14162A"
 title-text: "Aether OS"
 title-font: "Unifont Regular 16"
-title-color: "#EEF0F7"
+title-color: "#EEF0F8"
 message-font: "Unifont Regular 16"
-message-color: "#A3A8BF"
+message-color: "#A0A7C2"
+message-bg-color: "#1D2036"
 terminal-font: "Unifont Regular 16"
 
++ image {
+    file = "logo.png"
+    left = 50%-32
+    top = 12%
+    width = 64
+    height = 64
+}
 + boot_menu {
-    left = 25%
-    top = 28%
-    width = 50%
-    height = 50%
+    left = 30%
+    top = 32%
+    width = 40%
+    height = 46%
     item_font = "Unifont Regular 16"
-    item_color = "#A3A8BF"
-    selected_item_color = "#6FBEE9"
-    item_height = 36
-    item_padding = 8
-    item_spacing = 4
+    item_color = "#A0A7C2"
+    selected_item_font = "Unifont Regular 16"
+    selected_item_color = "#EEF0F8"
+    item_height = 44
+    item_padding = 16
+    item_spacing = 6
     selected_item_pixmap_style = "select_*.png"
 }
 + progress_bar {
     id = "__timeout__"
-    left = 25%
-    top = 82%
-    width = 50%
+    left = 30%
+    top = 84%
+    width = 40%
     height = 4
     fg_color = "#6FBEE9"
-    bg_color = "#30344D"
-    border_color = "#30344D"
+    bg_color = "#262A44"
+    border_color = "#262A44"
+}
++ label {
+    id = "__timeout__"
+    left = 30%
+    top = 87%
+    width = 40%
+    align = "center"
+    color = "#A0A7C2"
+    font = "Unifont Regular 16"
+    text = "Starting in %d seconds"
+}
++ label {
+    left = 0
+    top = 94%
+    width = 100%
+    align = "center"
+    color = "#6F7797"
+    font = "Unifont Regular 16"
+    text = "Up/Down select    Enter boot    E edit    C command line"
 }

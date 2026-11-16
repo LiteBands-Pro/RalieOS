@@ -2,8 +2,10 @@
 # aether-theme <dark|light> <accent|#RRGGBB>  - apply GTK/Qt/Hyprland theme files for this user
 set -euo pipefail
 mode=${1:?mode}; acc=${2:?accent}
+[[ $mode =~ ^(dark|light)$ ]] || { echo "aether-theme: mode must be dark|light" >&2; exit 1; }
 if [[ $acc == \#* ]]; then   # custom accent (Theme customizer module): generate on demand
   cache=${XDG_CACHE_HOME:-$HOME/.cache}/aether/themes; hex=${acc#\#}; hex=${hex^^}
+  [[ $hex =~ ^[0-9A-F]{6}$ ]] || { echo "aether-theme: invalid accent '$acc' (need #RRGGBB)" >&2; exit 1; }
   [ -d "$cache/themes/$mode-$hex" ] || python3 /usr/lib/aether/build-assets.py --variant "$mode" "#$hex" "$cache"
   src=$cache/themes/$mode-$hex
 else

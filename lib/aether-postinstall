@@ -10,13 +10,28 @@ bad() { problems=$((problems + 1)); echo "[aether-postinstall] !!!!!! SECURITY/I
 passwd -l root >/dev/null 2>&1 || bad "could not lock root account"
 
 # 1. strip live-session bits
-userdel -r aether 2>/dev/null || true
+# (live user 'aether' was already removed by aether-preinstall BEFORE the users module; never userdel here: the installer may have created a real account named 'aether')
 rm -f /etc/sudoers.d/aether-live /etc/systemd/system/getty@tty1.service.d/autologin.conf
 # greetd: live.toml (initial_session autologin) -> installed.toml (greeter login). aether-preinstall already did this; redo = idempotent.
 install -Dm644 /usr/share/aether/greetd/installed.toml /etc/greetd/config.toml || bad "cannot install greetd installed.toml"
 # boot target + display manager (idempotent; works in a chroot: only creates symlinks). display-manager.service -> greetd.service, default -> graphical.target
 systemctl set-default graphical.target >/dev/null 2>&1 || ln -sfn /usr/lib/systemd/system/graphical.target /etc/systemd/system/default.target
 systemctl enable greetd.service >/dev/null 2>&1 || bad "cannot enable greetd.service"
+# live PAM override (nullok for the passwordless live user) must not survive: restore the strict lock-screen PAM file
+install -Dm644 /usr/share/aether/pam-aether-lock /etc/pam.d/aether-lock || bad "cannot restore strict aether-lock PAM file"
+
+# 1b. kernel image: archiso keeps vmlinuz on the medium, so the unpacked /boot has none and mkinitcpio fails with
+#     "Invalid option -k -- '/boot/vmlinuz-linux' must be readable". The linux package always ships it under /usr/lib/modules.
+if [ ! -r /boot/vmlinuz-linux ]; then
+  kimg=""
+  for k in /usr/lib/modules/*/vmlinuz; do
+    [ -r "$k" ] || continue
+    [ -z "$kimg" ] && kimg=$k
+    [ "$(cat "${k%vmlinuz}pkgbase" 2>/dev/null)" = linux ] && { kimg=$k; break; }
+  done
+  [ -n "$kimg" ] && install -Dm644 "$kimg" /boot/vmlinuz-linux
+fi
+[ -r /boot/vmlinuz-linux ] || bad "no kernel image: /boot/vmlinuz-linux missing and none under /usr/lib/modules"
 # initramfs: the live image's archiso hooks (memdisk/archiso/archiso_loop_mnt...) wait for /dev/disk/by-label/AETHER_* forever on a
 # real disk (the dev-disk-by-label timeout). Remove every archiso drop-in/preset; our own HOOKS are written below.
 rm -f /etc/mkinitcpio.conf.d/archiso.conf /etc/mkinitcpio.conf.d/*archiso*.conf /etc/mkinitcpio.d/archiso.preset
@@ -57,6 +72,13 @@ fi
 
 # 4. GRUB: flat theme, dual-boot detection, short timeout, snapshot submenu
 install -d /boot/grub/themes && cp -r /usr/share/aether/grub /boot/grub/themes/aether
+# crisp menu font: Inter converted for GRUB (best effort; the theme keeps Unifont when anything here is missing)
+tdir=/boot/grub/themes/aether
+fnt=$(ls /usr/share/fonts/inter/*.otf /usr/share/fonts/inter/*.ttf 2>/dev/null | grep -iE 'Inter(-Regular|Variable)?\.(otf|ttf)$' | head -n1)
+if [ -n "$fnt" ] && command -v grub-mkfont >/dev/null 2>&1 && grub-mkfont -s 18 -o "$tdir/inter-18.pf2" "$fnt" >/dev/null 2>&1; then
+  fname=$(grub-mkfont -i -s 18 "$fnt" 2>/dev/null | sed -n 's/^Font name: *//p' | head -n1)
+  [ -n "$fname" ] && sed -i "s/Unifont Regular 16/$fname/g" "$tdir/theme.txt" || rm -f "$tdir/inter-18.pf2"
+fi
 g=/etc/default/grub
 setg() { grep -q "^#\?$1=" $g && sed -i "s|^#\?$1=.*|$1=$2|" $g || echo "$1=$2" >> $g; }
 setg GRUB_TIMEOUT 2; setg GRUB_THEME '"/boot/grub/themes/aether/theme.txt"'; setg GRUB_DISABLE_OS_PROBER false
@@ -64,7 +86,7 @@ setg GRUB_DISTRIBUTOR '"Aether OS"'; setg GRUB_GFXMODE auto; setg GRUB_GFXPAYLOA
 # quiet graphical boot: Calamares already added these; make sure (idempotent, keeps cryptdevice= etc.)
 cur=$(sed -n "s/^GRUB_CMDLINE_LINUX_DEFAULT=[\"']\(.*\)[\"']\$/\1/p" $g | head -n1)
 cur=$(printf '%s' "$cur" | sed -E 's/(^| )loglevel=[0-9]+//g; s/^ //')      # one loglevel only: ours
-for p in quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0; do
+for p in quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0 systemd.show_status=false rd.systemd.show_status=false; do
   case " $cur " in *" $p "*) ;; *) cur="$cur $p" ;; esac
 done
 setg GRUB_CMDLINE_LINUX_DEFAULT "\"${cur# }\""
@@ -102,8 +124,8 @@ chmod 600 /boot/initramfs-linux*.img 2>/dev/null || true    # images may embed t
 # 6. snapshots (Btrfs only), then final GRUB config
 /usr/lib/aether/aether-setup-snapshots || log "snapshots skipped"
 grub-mkconfig -o /boot/grub/grub.cfg
-# our own menu entries read "Aether OS" (not "Aether OS GNU/Linux" / "... Linux"); os-prober entries for other systems are left alone
-sed -i -E "s/^(menuentry '|submenu '|menuentry \"|submenu \")Aether OS (GNU\/)?Linux/\1Aether OS/; s/Advanced options for Aether OS (GNU\/)?Linux/Advanced options for Aether OS/" /boot/grub/grub.cfg
+# our own menu entries read "Aether OS" (not "Aether OS GNU/Linux" / "... Linux"); aether-grub-rename.path re-applies this after every later grub-mkconfig
+/usr/lib/aether/aether-grub-rename
 
 # 7. final assertions: nothing from the live session may survive into the installed system
 id aether >/dev/null 2>&1                                  && bad "live user 'aether' still exists"

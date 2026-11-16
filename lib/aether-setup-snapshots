@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Configure snapper for `/`, pacman pre/post snapshots (snap-pac) and the GRUB "Restore previous state" submenu.
 set -euo pipefail
-findmnt -no FSTYPE / | grep -q btrfs || { echo "root is not Btrfs: snapshots disabled"; exit 0; }
+btrfs=0; findmnt -no FSTYPE / 2>/dev/null | grep -q btrfs && btrfs=1
+[ "$btrfs" = 0 ] && awk '$2=="/" && $3=="btrfs"{f=1} END{exit !f}' /etc/fstab 2>/dev/null && btrfs=1   # findmnt can be blind inside the installer chroot (same check as aether-postinstall)
+[ "$btrfs" = 1 ] || { echo "root is not Btrfs: snapshots disabled"; exit 0; }
 install -d /etc/snapper/configs
 cp /usr/share/snapper/config-templates/default /etc/snapper/configs/root
 c=/etc/snapper/configs/root

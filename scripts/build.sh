@@ -289,7 +289,9 @@ awk -F: -v OFS=: 'BEGIN{n=split("wheel video audio input lp storage network",g,"
 mkdir -p "$A/home/aether"; cp -r config/skel/. "$A/home/aether/"
 mkdir -p "$A/home/aether/.config/hypr"
 printf 'source = /usr/share/aether/hypr/main.conf\n' > "$A/home/aether/.config/hypr/hyprland.conf"; cp config/hypr/hypridle.conf "$A/home/aether/.config/hypr/"
-printf '{"firstRunDone": true, "pinned": "aether-install,firefox,foot,thunar,mousepad,mpv,aether-settings"}\n' > "$A/home/aether/.config/aether/settings.json"
+printf '{"firstRunDone": true, "autoLock": false, "pinned": "aether-install,firefox,foot,thunar,mousepad,mpv,aether-settings"}\n' > "$A/home/aether/.config/aether/settings.json"
+# live session only: the passwordless live user must be able to unlock (pam_unix refuses empty passwords without nullok). aether-postinstall restores the strict file.
+printf '#%%PAM-1.0\nauth     required  pam_unix.so try_first_pass nullok\naccount  required  pam_unix.so\n' > "$A/etc/pam.d/aether-lock"
 chown -R 1000:1000 "$A/home/aether"     # live user must be able to write ~/.config (mkarchiso keeps numeric owners)
 # services: system + user (symlinks resolve once packages are installed)
 S=$A/etc/systemd/system; mkdir -p "$S/multi-user.target.wants" "$S/sockets.target.wants" "$A/etc/systemd/user/sockets.target.wants" "$A/etc/systemd/user/default.target.wants"
@@ -314,14 +316,16 @@ python3 tools/build-assets.py "$B/assets" >/dev/null || die "asset generation fa
 cp "$B/assets/syslinux/splash.png" "$PROFILE/syslinux/splash.png"
 boot_dirs=(); for d in syslinux efiboot grub; do [ -d "$PROFILE/$d" ] && boot_dirs+=("$PROFILE/$d"); done
 grep -rIl 'Arch Linux' "${boot_dirs[@]}" 2>/dev/null | xargs -r sed -i 's/Arch Linux install medium/Aether OS (Try or Install)/g; s/Arch Linux/Aether OS/g'
+# UEFI live menu (systemd-boot): short timeout, mode picked by the firmware, no cmdline editing, newest archiso entry is the default
+[ -d "$PROFILE/efiboot/loader" ] && printf 'timeout 5\ndefault 01-archiso-*.conf\nconsole-mode auto\neditor no\n' > "$PROFILE/efiboot/loader/loader.conf"
 # quiet, Plymouth splash, no cursor blink, no udev/kernel chatter
-KP='cow_spacesize=1G quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0'
+KP='cow_spacesize=1G quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0 systemd.show_status=false rd.systemd.show_status=false'
 sed -i "s|^\(APPEND .*archisobasedir=[^ ]*\)|\1 $KP|" "$PROFILE"/syslinux/*.cfg
 sed -i "s|^\(options .*archisobasedir=[^ ]*\)|\1 $KP|" "$PROFILE"/efiboot/loader/entries/*.conf
 [ -d "$PROFILE/grub" ] && for f in "$PROFILE"/grub/*.cfg; do sed -i "s|^\([[:space:]]*linux .*archisobasedir=[^ ]*\)|\1 $KP|" "$f"; done
 if grep -rIiq 'arch linux' "${boot_dirs[@]}"; then grep -rIin 'arch linux' "${boot_dirs[@]}" >&2; die "Arch Linux text left in the boot menus"; fi
 cmp -s "$B/assets/syslinux/splash.png" "$PROFILE/syslinux/splash.png" || die "syslinux splash.png is not the Aether one"
-grep -q 'quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0' "$PROFILE"/syslinux/archiso_sys-linux.cfg "$PROFILE"/efiboot/loader/entries/01-archiso-linux.conf 2>/dev/null \
+grep -q 'quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0 systemd.show_status=false rd.systemd.show_status=false' "$PROFILE"/syslinux/archiso_sys-linux.cfg "$PROFILE"/efiboot/loader/entries/01-archiso-linux.conf 2>/dev/null \
   || echo "  (note: could not confirm the boot parameters in the releng entry files: check the generated menus)" >&2
 
 echo "==> 6/6 mkarchiso"

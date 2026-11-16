@@ -94,6 +94,21 @@ def png(w, h, px):
     def ch(t, d): return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t+d) & 0xffffffff)
     return b"\x89PNG\r\n\x1a\n" + ch(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)) + ch(b"IDAT", zlib.compress(raw, 9)) + ch(b"IEND", b"")
 def solid(w, h, c): return png(w, h, bytes(c + [255]) * (w*h))
+def grub_select(out, c, r=8):
+    """Rounded highlight for the GRUB menu: a 3x3 slice set (select_nw/n/ne/w/c/e/sw/s/se.png), anti-aliased corners, flat fill."""
+    S = 3 * r
+    def cover(x, y):                      # coverage of pixel (x,y) inside a rounded rect S x S
+        cx = min(max(x + .5, r), S - r); cy = min(max(y + .5, r), S - r)
+        d = math.hypot(x + .5 - cx, y + .5 - cy)
+        return max(0.0, min(1.0, r + .5 - d))
+    names = [["nw", "n", "ne"], ["w", "c", "e"], ["sw", "s", "se"]]
+    for j in range(3):
+        for i in range(3):
+            px = bytearray()
+            for y in range(r):
+                for x in range(r):
+                    px += bytes(c + [int(round(255 * cover(i * r + x, j * r + y)))])
+            put(out, "grub/select_%s.png" % names[j][i], png(r, r, bytes(px)))
 def logos(out):
     """Brand mark/lockup come from design/brand (supplied logo, keyed to transparent)."""
     B = os.path.join(ROOT, "design", "brand"); rd = lambda n: open(os.path.join(B, n), "rb").read()
@@ -104,7 +119,8 @@ def logos(out):
     put(out, "plymouth/logo.png", rd("aether-mark-256.png"))
     put(out, "plymouth/lockup.png", rd("aether-lockup.png"))
     put(out, "plymouth/bar.png", solid(8, 8, rgb(PAL["dark"]["text"]))); put(out, "plymouth/bar-accent.png", solid(8, 8, rgb(ACC["blue"])))
-    put(out, "grub/select_c.png", solid(8, 8, rgb(PAL["dark"]["raised"])))
+    grub_select(out, rgb(PAL["dark"]["overlay"]))
+    put(out, "grub/logo.png", rd("aether-mark-64.png"))
     put(out, "syslinux/splash.png", solid(640, 480, rgb(PAL["dark"]["bg"])))    # BIOS live menu: flat navy, replaces archiso's Arch logo
 
 def tone(out, name, notes, vol=0.35, sr=44100):
@@ -125,7 +141,7 @@ def sounds(out):
 def foot_ini(mode):
     """Plain [main]+[colors] only: valid on every foot release (no [colors-dark], no cursor.color)."""
     a, p = T["ansi"][mode], PAL[mode]
-    s = "[main]\nfont=%s:size=11\npad=12x12\n\n[colors]\nforeground=%s\nbackground=%s\n" % (T["mono"], p["text"][1:], p["bg"][1:])
+    s = "[main]\nfont=%s:size=11\npad=12x12\nshell=bash --rcfile /usr/share/aether/bashrc\n\n[colors]\nforeground=%s\nbackground=%s\n" % (T["mono"], p["text"][1:], p["bg"][1:])
     s += "".join("regular%d=%s\n" % (i, a[i]) for i in range(8)) + "".join("bright%d=%s\n" % (i, a[i+8]) for i in range(8))
     return s
 def foot(out): put(out, "foot/foot.ini", foot_ini("dark"))

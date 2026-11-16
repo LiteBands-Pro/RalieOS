@@ -3,7 +3,7 @@ componentName: aether
 welcomeStyleCalamares: true
 welcomeExpandingLogo: true
 windowExpanding: normal
-windowSize: 920px,640px
+windowSize: 1000px,680px
 windowPlacement: center
 strings:
     productName:         Aether OS
@@ -25,7 +25,7 @@ images:
 slideshow:               "show.qml"
 slideshowAPI: 2
 style:
-    SidebarBackground:        "#1F2235"
+    SidebarBackground:        "#1D2036"
     SidebarText:              "#EEF0F7"
-    SidebarTextCurrent:       "#1F2235"
+    SidebarTextCurrent:       "#14162A"
     SidebarBackgroundCurrent: "#6FBEE9"

@@ -14,7 +14,8 @@ mnt=$(mktemp -d); trap 'umount "$mnt" 2>/dev/null; rmdir "$mnt" 2>/dev/null' EXI
 mount -o subvolid=5 "$dev" "$mnt"
 [ -d "$mnt/$sub" ] || { echo "snapshot subvolume not found: $sub"; exit 1; }
 ts=$(date +%Y%m%d-%H%M%S)
+btrfs subvolume snapshot "$mnt/$sub" "$mnt/@new" >/dev/null   # build the replacement first: a failure here leaves @ untouched
 mv "$mnt/@" "$mnt/@broken-$ts"
-btrfs subvolume snapshot "$mnt/$sub" "$mnt/@" >/dev/null
+mv "$mnt/@new" "$mnt/@" || { mv "$mnt/@broken-$ts" "$mnt/@"; echo "swap failed: original @ restored"; exit 1; }
 ls -d "$mnt"/@broken-* 2>/dev/null | head -n -2 | xargs -r -n1 btrfs subvolume delete   # keep the 2 newest
 echo "Restored. Rebooting..."; sync; systemctl reboot

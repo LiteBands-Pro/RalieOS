@@ -32,6 +32,20 @@ A flat, fast, secure-by-default Arch Linux desktop.<br>
 | ⏪ **Undo anything** | snapper + snap-pac + grub-btrfs: *Restore previous state* in the boot menu |
 | 📌 **Reproducible** | Whole ISO built from a pinned Arch Linux Archive date; `aether-update --snapshot` moves the pin |
 
+## 🖼️ Screenshots
+
+<div align="center">
+
+<img src="docs/screenshots/desktop.png" alt="Desktop" width="100%">
+
+| Launcher | Quick settings | Notifications |
+|---|---|---|
+| <img src="docs/screenshots/launcher.png" alt="Launcher"> | <img src="docs/screenshots/quick-settings.png" alt="Quick settings"> | <img src="docs/screenshots/notifications.png" alt="Notifications"> |
+
+<sub>Captured from a running Aether session.</sub>
+
+</div>
+
 ## 🚀 Build the ISO
 
 archiso stays the engine. Pick your platform:
@@ -95,4 +109,4 @@ Public-domain / CC0 photographs fetched at build time (none committed): [`wallpa
 
 [BUILDING](docs/BUILDING.md) · [CHANGES](docs/CHANGES.md) · [BOOT-CHECKLIST](docs/BOOT-CHECKLIST.md) · [VERIFY](docs/VERIFY.md) · [HARDWARE](docs/HARDWARE.md) · [RAM](docs/RAM.md) · [LICENSES](docs/LICENSES.md)
 
-<div align="center"><sub>MIT licensed · docs/previews are design mockups, not captures of a running session</sub></div>
+<div align="center"><sub>MIT licensed</sub></div>

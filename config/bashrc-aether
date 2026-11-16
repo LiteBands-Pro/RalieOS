@@ -1,0 +1,6 @@
+# Interactive bash for Aether terminals (foot runs: bash --rcfile /usr/share/aether/bashrc). Behaves like a normal bash, then shows the fetch once.
+[ -r /etc/bash.bashrc ] && . /etc/bash.bashrc
+[ -r ~/.bashrc ] && . ~/.bashrc
+if [ -z "${AETHER_FETCHED:-}" ] && [ ! -e "${XDG_CONFIG_HOME:-$HOME/.config}/aether/no-fetch" ]; then
+  export AETHER_FETCHED=1; aether-fetch
+fi

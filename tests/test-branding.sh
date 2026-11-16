@@ -17,7 +17,7 @@ chk "Plymouth theme has no BGRT/vendor logo"   '! grep -qi "bgrt\|watermark\|ven
 chk "live image: plymouthd.conf Theme=aether"  'grep -qx "Theme=aether" iso/airootfs/etc/plymouth/plymouthd.conf'
 chk "postinstall: plymouth theme set and asserted; hook plymouth in HOOKS" 'grep -q "plymouth-set-default-theme aether >/dev/null 2>&1 || bad" lib/aether-postinstall && grep -q "Theme=aether" lib/aether-postinstall && grep -q "^hooks=\"base udev plymouth " lib/aether-postinstall'
 chk "postinstall: GRUB_DISTRIBUTOR Aether OS + all kernel params enforced + no Arch entry" 'grep -q "GRUB_DISTRIBUTOR .\"Aether OS\"." lib/aether-postinstall && grep -q "vt.global_cursor_default=0" lib/aether-postinstall && grep -q "still has an .Arch. menu entry" lib/aether-postinstall'
-chk "calamares kernelParams complete"         'grep -q "kernelParams: \[ \"quiet\", \"splash\", \"loglevel=3\", \"rd.udev.log_level=3\", \"vt.global_cursor_default=0\" \]" calamares/modules/bootloader.conf'
+chk "calamares kernel_params complete"         'grep -q "kernel_params: .*quiet.*splash.*loglevel=3.*rd.udev.log_level=3.*vt.global_cursor_default=0.*systemd.show_status=false" calamares/modules/grubcfg.conf'
 chk "build.sh: live entries get $KP"           'grep -qF "$KP" scripts/build.sh'
 chk "build.sh: renames Arch Linux in syslinux/efiboot/grub and fails if any remains" 'grep -q "grep -rIl .Arch Linux. \"\${boot_dirs\[@\]}\"" scripts/build.sh && grep -q "Arch Linux text left in the boot menus" scripts/build.sh'
 chk "build.sh: replaces syslinux splash.png with the generated Aether one" 'grep -q "cp \"\$B/assets/syslinux/splash.png\" \"\$PROFILE/syslinux/splash.png\"" scripts/build.sh && grep -q "syslinux/splash.png" tools/build-assets.py'

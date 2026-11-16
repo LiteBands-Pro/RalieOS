@@ -1,0 +1,5 @@
+[Unit]
+Description=Rename boot menu entries to Aether OS
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/aether/aether-grub-rename

@@ -12,6 +12,8 @@ depends=(hyprland aether-hyprbars aether-keyring nftables quickshell hypridle hy
   qt6ct qt6-wayland gtk3 gtk4 papirus-icon-theme inter-font ttf-jetbrains-mono
   foot thunar gvfs mousepad mpv imv firefox pavucontrol nwg-displays system-config-printer fprintd)
 makedepends=(python)
+backup=(etc/aether/keyboard.conf etc/aether/nvidia.conf etc/pam.d/aether-lock etc/pam.d/aether-lock-fp
+  etc/systemd/system.conf.d/50-aether-memory.conf etc/systemd/user.conf.d/50-aether-memory.conf etc/systemd/zram-generator.conf)
 source=(aether-src.tar.gz)
 sha256sums=(SKIP)
 build() { cd aether-os && python tools/build-assets.py "$srcdir/gen"; }
@@ -48,6 +50,7 @@ package() {
   printf '# Aether defaults live in /usr/share/aether/hypr/main.conf. Add your overrides below.\nsource = /usr/share/aether/hypr/main.conf\n' | install -Dm644 /dev/stdin "$d/etc/skel/.config/hypr/hyprland.conf"
   install -Dm644 config/skel/.config/aether/windows.conf "$d/etc/skel/.config/aether/windows.conf"
   install -Dm644 config/skel/.config/aether/hypr-theme.conf "$d/etc/skel/.config/aether/hypr-theme.conf"
+  install -Dm644 config/bashrc-aether "$d/usr/share/aether/bashrc"
   # binaries
   for f in bin/*; do install -Dm755 "$f" "$d/usr/bin/$(basename "$f")"; done
   for f in lib/*; do install -Dm755 "$f" "$d/usr/lib/aether/$(basename "$f")"; done
@@ -56,12 +59,13 @@ package() {
   install -Dm644 plymouth/aether/aether.plymouth "$d/usr/share/plymouth/themes/aether/aether.plymouth"
   install -Dm644 plymouth/aether/aether.script "$d/usr/share/plymouth/themes/aether/aether.script"
   install -m644 "$g"/plymouth/*.png "$d/usr/share/plymouth/themes/aether/"
-  install -Dm644 grub/aether/theme.txt "$d/usr/share/aether/grub/theme.txt"; install -m644 "$g/grub/select_c.png" "$d/usr/share/aether/grub/"
+  install -Dm644 grub/aether/theme.txt "$d/usr/share/aether/grub/theme.txt"; install -m644 "$g"/grub/*.png "$d/usr/share/aether/grub/"
   install -Dm644 config/etc/greetd/installed.toml "$d/usr/share/aether/greetd/installed.toml"
   install -Dm644 config/etc/greetd/live.toml "$d/usr/share/aether/greetd/live.toml"
   install -Dm644 config/etc/greetd-plymouth.conf "$d/usr/lib/systemd/system/greetd.service.d/aether.conf"
   install -Dm644 config/etc/plymouth-quit-wait.conf "$d/usr/lib/systemd/system/plymouth-quit-wait.service.d/aether.conf"
   install -Dm644 config/etc/pam.d/aether-lock "$d/etc/pam.d/aether-lock"
+  install -Dm644 config/etc/pam.d/aether-lock "$d/usr/share/aether/pam-aether-lock"
   install -Dm644 config/etc/pam.d/aether-lock-fp "$d/etc/pam.d/aether-lock-fp"
   install -Dm644 config/etc/systemd/memory.conf "$d/etc/systemd/system.conf.d/50-aether-memory.conf"; install -Dm644 config/etc/systemd/memory.conf "$d/etc/systemd/user.conf.d/50-aether-memory.conf"
   install -Dm644 config/etc/keyboard.conf "$d/etc/aether/keyboard.conf"; install -Dm644 config/etc/nvidia.conf "$d/etc/aether/nvidia.conf"
@@ -74,6 +78,8 @@ package() {
   install -Dm644 config/etc/journald-aether.conf "$d/usr/lib/systemd/journald.conf.d/aether.conf"
   install -Dm644 config/etc/systemd/aether-power.service "$d/usr/lib/systemd/system/aether-power.service"
   install -Dm644 config/etc/systemd/aether-snapshot-notice.service "$d/usr/lib/systemd/system/aether-snapshot-notice.service"
+  install -Dm644 config/etc/systemd/aether-grub-rename.path "$d/usr/lib/systemd/system/aether-grub-rename.path"
+  install -Dm644 config/etc/systemd/aether-grub-rename.service "$d/usr/lib/systemd/system/aether-grub-rename.service"
   install -Dm644 config/etc/udev/60-aether-power.rules "$d/usr/lib/udev/rules.d/60-aether-power.rules"
   install -Dm644 config/etc/org.aether.policy "$d/usr/share/polkit-1/actions/org.aether.policy"
   # hyprland owns /usr/share/xdg-desktop-portal/hyprland-portals.conf: the /etc copy overrides it without a file conflict
