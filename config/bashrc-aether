@@ -1,6 +1,9 @@
-# Interactive bash for Aether terminals (foot runs: bash --rcfile /usr/share/aether/bashrc). Behaves like a normal bash, then shows the fetch once.
+# Interactive bash for Aether terminals (foot runs: bash --rcfile /usr/share/aether/bashrc). Behaves like a normal bash, then shows the fetch.
 [ -r /etc/bash.bashrc ] && . /etc/bash.bashrc
 [ -r ~/.bashrc ] && . ~/.bashrc
-if [ -z "${AETHER_FETCHED:-}" ] && [ ! -e "${XDG_CONFIG_HOME:-$HOME/.config}/aether/no-fetch" ]; then
-  export AETHER_FETCHED=1; aether-fetch
+if [ ! -e "${XDG_CONFIG_HOME:-$HOME/.config}/aether/no-fetch" ]; then
+  # the fetch is the terminal's header: `clear` and Ctrl+L keep it instead of wiping it
+  clear() { command clear "$@"; [ $# -eq 0 ] && aether-fetch; }
+  bind -x '"\C-l": command clear; aether-fetch' 2>/dev/null
+  if [ -z "${AETHER_FETCHED:-}" ]; then export AETHER_FETCHED=1; aether-fetch; fi
 fi

@@ -262,8 +262,8 @@ FloatingWindow {
                         required property var modelData
                         label: modelData.t
                         sub: modelData.d
-                        Btn { height: 34; text: "Install"; onClicked: { win.term(["pkexec", "aether-module", "install", String(modelData.id)]); if (modelData.id === "themer") Settings.themer = true } }
-                        Btn { height: 34; text: "Remove"; onClicked: { win.term(["pkexec", "aether-module", "remove", String(modelData.id)]); if (modelData.id === "themer") Settings.themer = false } }
+                        Btn { height: 34; text: "Install"; onClicked: { win.term(["pkexec", "/usr/lib/aether/aether-module", "install", String(modelData.id)]); if (modelData.id === "themer") Settings.themer = true } }
+                        Btn { height: 34; text: "Remove"; onClicked: { win.term(["pkexec", "/usr/lib/aether/aether-module", "remove", String(modelData.id)]); if (modelData.id === "themer") Settings.themer = false } }
                     }
                 }
                 SetRow { label: "Desktop widgets"; sub: "Clock on the wallpaper"; sep: false
@@ -282,14 +282,14 @@ FloatingWindow {
             Card {
                 width: parent.width
                 SetRow { visible: win.nvidia; label: "NVIDIA driver"; sub: "Open kernel modules (Turing and newer)"
-                    Btn { height: 34; primary: true; text: "Install"; onClicked: win.term(["aether-nvidia"]) } }
+                    Btn { height: 34; primary: true; text: "Install"; onClicked: win.term(["/usr/lib/aether/aether-nvidia"]) } }
                 SetRow { label: "Network connections"; Btn { height: 34; text: "Open"; onClicked: win.run(["nm-connection-editor"]) } }
                 SetRow { label: "Displays & scaling"; Btn { height: 34; text: "Open"; onClicked: win.run(["nwg-displays"]) } }
                 SetRow { label: "Sound devices"; Btn { height: 34; text: "Open"; onClicked: win.run(["pavucontrol"]) } }
                 SetRow { label: "Printers"; Btn { height: 34; text: "Open"; onClicked: win.run(["system-config-printer"]) } }
                 SetRow { label: "Fingerprint"; sub: "Enroll a finger for the lock screen"; Btn { height: 34; text: "Enroll"; onClicked: win.term(["fprintd-enroll"]) } }
                 SetRow { label: "Firmware updates"; Btn { height: 34; text: "Check"; onClicked: win.term(["sh", "-c", "fwupdmgr refresh; fwupdmgr update"]) } }
-                SetRow { label: "System update"; sub: "Takes a snapshot first"; sep: false; Btn { height: 34; text: "Update"; onClicked: win.term(["aether-update"]) } }
+                SetRow { label: "System update"; sub: "Takes a snapshot first"; sep: false; Btn { height: 34; text: "Update"; onClicked: win.term(["/usr/lib/aether/aether-update"]) } }
             }
         }
     }

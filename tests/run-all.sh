@@ -8,7 +8,7 @@ import sys; src=open("tools/qml-lint.py").read().replace("\nmain()\n","\n"); ns=
 assert ns["check"]("tests/qml-lint/bad.qml",set()) and not ns["check"]("tests/qml-lint/good.qml",set()); print("self-test ok")
 PY'
 step "Theme contrast (WCAG, light+dark, 8 accents)"          python3 tools/check-contrast.py
-step "Asset generation"                                      bash -c 'rm -rf /tmp/aether-gen && python3 tools/build-assets.py /tmp/aether-gen >/dev/null && test "$(find /tmp/aether-gen/themes -name foot.ini | wc -l)" = 16 && ! grep -rqE "colors-(dark|light)|^\[cursor\]" /tmp/aether-gen/themes /tmp/aether-gen/foot'
+step "Asset generation"                                      bash -c 'rm -rf /tmp/aether-gen && python3 tools/build-assets.py /tmp/aether-gen >/dev/null && test "$(find /tmp/aether-gen/themes -name foot.ini | wc -l)" = 16 && ! grep -rqE "^\[colors\]|^\[cursor\]" /tmp/aether-gen/themes /tmp/aether-gen/foot'
 step "JS unit tests (Search.js, palette.js) under node"      node tests/js/run.js /tmp/aether-gen/shell/palette.js
 step "Python syntax"                                         python3 -m py_compile tools/build-assets.py tools/check-contrast.py tools/fetch_wallpapers.py tools/qml-lint.py tools/prep-brand.py
 step "Shell syntax (bash -n)"                                bash -c 'for f in bin/* lib/* scripts/*.sh tools/*.sh pkg/*/PKGBUILD iso/profiledef.sh; do bash -n "$f" || exit 1; done'

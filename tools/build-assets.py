@@ -139,9 +139,9 @@ def sounds(out):
     put(out, "sounds/aether/index.theme", "[Sound Theme]\nName=Aether\nComment=Aether OS sounds\nDirectories=stereo\n\n[stereo]\nOutputProfile=stereo\n")
 
 def foot_ini(mode):
-    """Plain [main]+[colors] only: valid on every foot release (no [colors-dark], no cursor.color)."""
+    """[main] + [colors-dark] / [colors-light]: foot 1.25+ prints one 'deprecated: [colors]' warning per key for the old [colors] section. Foot picks the section from the desktop color-scheme, which aether-theme sets together with this file. No cursor.color (older foot rejects it)."""
     a, p = T["ansi"][mode], PAL[mode]
-    s = "[main]\nfont=%s:size=11\npad=12x12\nshell=bash --rcfile /usr/share/aether/bashrc\n\n[colors]\nforeground=%s\nbackground=%s\n" % (T["mono"], p["text"][1:], p["bg"][1:])
+    s = "[main]\nfont=%s:size=11\npad=12x12\nshell=bash --rcfile /usr/share/aether/bashrc\n\n[colors-%s]\nforeground=%s\nbackground=%s\n" % (T["mono"], mode, p["text"][1:], p["bg"][1:])
     s += "".join("regular%d=%s\n" % (i, a[i]) for i in range(8)) + "".join("bright%d=%s\n" % (i, a[i+8]) for i in range(8))
     return s
 def foot(out): put(out, "foot/foot.ini", foot_ini("dark"))

@@ -61,7 +61,7 @@ if [ -n "$repo" ]; then
 else
   printf '\n# Host the signed [aether] repo, then uncomment (keep SigLevel as is):\n#[aether]\n#SigLevel = Required DatabaseRequired\n#Server = https://YOUR-HOST/aether/$arch\n' >> /etc/pacman.conf
 fi
-grep -qi 'Trust[A]ll' /etc/pacman.conf && bad "pacman.conf still disables signature checking"
+grep -v '^[[:space:]]*#' /etc/pacman.conf | grep -qi 'Trust[A]ll' && bad "pacman.conf still disables signature checking"   # comments are ignored: the stock file mentions it in the commented [custom] example
 
 # 3. keyboard layout for Hyprland, from what the installer wrote
 x11=/etc/X11/xorg.conf.d/00-keyboard.conf

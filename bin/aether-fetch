@@ -2,27 +2,40 @@
 # aether-fetch - instant system summary for new terminals. Pure bash builtins: reads /proc and /etc only, forks nothing (~5 ms).
 # Turn it off:  touch ~/.config/aether/no-fetch     Turn it on again: rm ~/.config/aether/no-fetch
 [ -t 1 ] || exit 0
-c=$'\e[38;2;111;190;233m'; d=$'\e[38;2;160;167;194m'; b=$'\e[1m'; z=$'\e[0m'
+z=$'\e[0m'; b=$'\e[1m'; ac=$'\e[38;2;111;190;233m'; tx=$'\e[38;2;238;240;248m'; dm=$'\e[38;2;111;119;151m'
 os=Linux; while IFS== read -r k v; do [ "$k" = PRETTY_NAME ] && { os=${v//\"/}; break; }; done < /etc/os-release
 read -r kern < /proc/sys/kernel/osrelease
 read -r up _ < /proc/uptime; up=${up%.*}; ut=""
 (( up >= 86400 )) && ut="$((up / 86400))d "; (( up >= 3600 )) && ut+="$((up % 86400 / 3600))h "; ut+="$((up % 3600 / 60))m"
 pk=0; [ -d /var/lib/pacman/local ] && { pk=(/var/lib/pacman/local/*/); pk=${#pk[@]}; }
-cpu=""; while IFS=: read -r k v; do [ "${k%%[[:space:]]*}" = model ] && [[ $k == model\ name* ]] && { cpu=${v# }; break; }; done < /proc/cpuinfo
-cpu=${cpu//(R)/}; cpu=${cpu//(TM)/}; cpu=${cpu//  / }; cpu=${cpu%% with *}
+cpu=""; while IFS=: read -r k v; do [[ $k == "model name"* ]] && { cpu=${v# }; break; }; done < /proc/cpuinfo
+cpu=${cpu//(R)/}; cpu=${cpu//(TM)/}; cpu=${cpu//  / }; cpu=${cpu%% with *}; cpu=${cpu/ CPU @/ @}; cpu=${cpu:0:34}
 mt=0; ma=0; while read -r k v _; do case $k in MemTotal:) mt=$v ;; MemAvailable:) ma=$v; break ;; esac; done < /proc/meminfo
-mem="$(( (mt - ma) / 1024 )) MiB / $(( mt / 1024 )) MiB"
+used=$(( (mt - ma) / 1024 )); tot=$(( mt / 1024 )); fill=$(( tot > 0 ? used * 10 / tot : 0 )); bar=""
+for ((i = 0; i < 10; i++)); do (( i < fill )) && bar+="▰" || bar+="▱"; done
 de=${XDG_CURRENT_DESKTOP:-tty}
-row() { printf '  %s%s%-8s%s %s\n' "$c" "$b" "$1" "$z" "$2"; }
+
+# logo (6 rows, 16 wide) with a light-to-deep gradient
+logo=( "       ▄▄       " "     ▄████▄     " "    ▐██▀▀██▌    " "   ▄██▀  ▀██▄   " "  ▐██▀    ▀██▌  " "  ▀▀        ▀▀  " )
+lc=( $'\e[38;2;160;220;245m' $'\e[38;2;140;210;242m' $'\e[38;2;111;190;233m' $'\e[38;2;96;170;240m' $'\e[38;2;84;150;250m' $'\e[38;2;76;141;255m' )
+info=(
+  "${b}${ac}${USER:-user}${z}${dm}@${z}${b}${ac}${HOSTNAME:-aether}${z}"
+  "${dm}──────────────────────────${z}"
+  "${ac}OS      ${z}${tx}${os}${z}"
+  "${ac}Kernel  ${z}${tx}${kern}${z}"
+  "${ac}Uptime  ${z}${tx}${ut}${z}"
+)
+(( pk > 0 )) && info+=( "${ac}Pkgs    ${z}${tx}${pk}${z}${dm} pacman${z}" )
+info+=( "${ac}Shell   ${z}${tx}bash ${BASH_VERSION%%[(-]*}${z}" "${ac}Desktop ${z}${tx}${de}${z}" )
+[ -n "$cpu" ] && info+=( "${ac}CPU     ${z}${tx}${cpu}${z}" )
+info+=( "${ac}Memory  ${z}${ac}${bar}${z} ${tx}${used}${z}${dm}/${tot} MiB${z}" )
+pal=""; for h in '242;104;95' '237;194;74' '91;203;139' '122;216;205' '111;190;233' '242;125;176'; do pal+=$'\e[38;2;'"$h"'m●'"$z "; done
+info+=( "" "$pal" )
+
 printf '\n'
-printf '  %s%s%s@%s%s\n' "$b" "$c" "${USER:-user}" "${HOSTNAME:-aether}" "$z"
-printf '  %s%s%s\n' "$d" "──────────────────────" "$z"
-row OS "$os"
-row Kernel "$kern"
-row Uptime "$ut"
-(( pk > 0 )) && row Packages "$pk (pacman)"
-row Shell "bash ${BASH_VERSION%%[(-]*}"
-row Desktop "$de"
-[ -n "$cpu" ] && row CPU "$cpu"
-row Memory "$mem"
-printf '  '; for h in '242;104;95' '91;203;139' '237;194;74' '111;190;233' '242;125;176' '122;216;205'; do printf '\e[38;2;%sm●%s ' "$h" "$z"; done; printf '\n\n'
+n=${#info[@]}; (( n < ${#logo[@]} )) && n=${#logo[@]}
+for ((i = 0; i < n; i++)); do
+  if (( i < ${#logo[@]} )); then printf '  %s%s%s   ' "${lc[i]}" "${logo[i]}" "$z"; else printf '  %*s   ' 16 ''; fi
+  printf '%s\n' "${info[i]:-}"
+done
+printf '\n'
