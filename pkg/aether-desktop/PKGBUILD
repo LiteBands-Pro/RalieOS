@@ -10,7 +10,8 @@ depends=(hyprland aether-hyprbars aether-keyring nftables quickshell hypridle hy
   power-profiles-daemon upower brightnessctl jq socat wl-clipboard grim slurp libnotify psmisc iw pciutils
   xorg-xwayland xdg-desktop-portal-hyprland xdg-desktop-portal-gtk dconf gsettings-desktop-schemas
   qt6ct qt6-wayland gtk3 gtk4 papirus-icon-theme inter-font ttf-jetbrains-mono
-  foot thunar gvfs mousepad mpv imv brave-bin pavucontrol nwg-displays system-config-printer fprintd)
+  foot thunar gvfs mousepad mpv imv pavucontrol nwg-displays system-config-printer fprintd)
+# brave-bin (AUR) is NOT a dependency here: chroot builds only see core/extra, so the build could not resolve it. The ISO installs it from the [aether] repo (iso/packages.x86_64).
 makedepends=(python)
 backup=(etc/aether/keyboard.conf etc/aether/nvidia.conf etc/pam.d/aether-lock etc/pam.d/aether-lock-fp
   etc/systemd/system.conf.d/50-aether-memory.conf etc/systemd/user.conf.d/50-aether-memory.conf etc/systemd/zram-generator.conf etc/brave/policies/managed/aether.json)
