@@ -6,7 +6,7 @@ Run `./scripts/hwcheck.sh` first, then confirm by hand:
 - [ ] Audio: speakers, headphone jack auto-switch, mic, HDMI/DP audio; volume keys
 - [ ] Touchpad: tap, two-finger scroll, 3/4-finger gestures; disable-while-typing
 - [ ] Fingerprint: `fprintd-enroll`, unlock lock screen with finger
-- [ ] Webcam preview in Firefox; camera kill switch; privacy dots appear for mic/cam/screen share
+- [ ] Webcam preview in Brave; camera kill switch; privacy dots appear for mic/cam/screen share
 - [ ] Printer: USB (ipp-usb) and network IPP-everywhere print a test page
 - [ ] HiDPI + fractional scaling 125/150/200 on laptop panel and an external monitor
 - [ ] Multi-monitor: hotplug, mirrored/extended (Settings > Hardware > Displays), unplug rescue

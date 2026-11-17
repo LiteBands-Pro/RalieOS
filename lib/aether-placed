@@ -5,7 +5,7 @@
 #   save <addr>   : persist one window's geometry now (called by aether-close)
 set -u
 gf=${XDG_STATE_HOME:-$HOME/.local/state}/aether/geometry.json; mkdir -p "$(dirname "$gf")"; [ -s "$gf" ] || echo '{}' > "$gf"
-DIALOG_RE='^(Open|Save|Select|Choose|Print|Properties|Preferences|Confirm|Authenticat|Error|Warning|Rename|Delete|Export|Import|Add |New |Password|Permission)'
+DIALOG_RE='^(Open (File|Folder|With|Image)|Save|Select|Choose|Print|Properties|Preferences|Confirm|Authenticat|Error|Warning|Rename|Delete|Export|Import|Password|Permission)'
 
 client() { hyprctl -j clients | jq -c --arg a "$1" '.[]|select(.address==$a)'; }
 is_dialog() {  # $1 = client json

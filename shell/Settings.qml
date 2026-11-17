@@ -66,7 +66,7 @@ Singleton {
             property bool widgets: false
             property bool themer: false
             property bool firstRunDone: false
-            property string pinned: "firefox,foot,thunar,mousepad,mpv,aether-settings"
+            property string pinned: "brave-browser,foot,thunar,mousepad,mpv,aether-settings"
             property bool dockAutohide: false
             property bool tiling: false
             property bool snapAssist: true

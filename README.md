@@ -71,6 +71,16 @@ Hyprland · Quickshell · Calamares · Btrfs time-travel
 | `Super` + `Shift` + `R` | Screen record | `Print` | Screenshot to clipboard |
 | `Super` + `F10` | Game mode | `Alt` + drag | Move (left) / resize (right) |
 
+## 📤 Publish to GitHub
+
+```bash
+gh auth login                      # or: export GITHUB_TOKEN=ghp_...
+scripts/publish-github.sh -n aether-os            # tests, commit, create the repo, push
+scripts/publish-github.sh -n aether-os -t v0.1.0 --iso   # also tag a release and attach out/*.iso (needs gh; 2 GiB limit)
+```
+
+Use `--dry-run` to see every step first, `-p` for a private repo.
+
 ## 🚀 Build the ISO
 
 archiso stays the engine. Pick your platform:

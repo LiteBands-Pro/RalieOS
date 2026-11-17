@@ -10,10 +10,10 @@ depends=(hyprland aether-hyprbars aether-keyring nftables quickshell hypridle hy
   power-profiles-daemon upower brightnessctl jq socat wl-clipboard grim slurp libnotify psmisc iw pciutils
   xorg-xwayland xdg-desktop-portal-hyprland xdg-desktop-portal-gtk dconf gsettings-desktop-schemas
   qt6ct qt6-wayland gtk3 gtk4 papirus-icon-theme inter-font ttf-jetbrains-mono
-  foot thunar gvfs mousepad mpv imv firefox pavucontrol nwg-displays system-config-printer fprintd)
+  foot thunar gvfs mousepad mpv imv brave-bin pavucontrol nwg-displays system-config-printer fprintd)
 makedepends=(python)
 backup=(etc/aether/keyboard.conf etc/aether/nvidia.conf etc/pam.d/aether-lock etc/pam.d/aether-lock-fp
-  etc/systemd/system.conf.d/50-aether-memory.conf etc/systemd/user.conf.d/50-aether-memory.conf etc/systemd/zram-generator.conf)
+  etc/systemd/system.conf.d/50-aether-memory.conf etc/systemd/user.conf.d/50-aether-memory.conf etc/systemd/zram-generator.conf etc/brave/policies/managed/aether.json)
 source=(aether-src.tar.gz)
 sha256sums=(SKIP)
 build() { cd aether-os && python tools/build-assets.py "$srcdir/gen"; }
@@ -89,8 +89,9 @@ package() {
   # desktop entries
   printf '[Desktop Entry]\nType=Application\nName=Aether Settings\nExec=aether-ctl ui settings\nIcon=aether-logo\nCategories=Settings;\n' | install -Dm644 /dev/stdin "$d/usr/share/applications/aether-settings.desktop"
   printf '[Desktop Entry]\nType=Application\nName=Install Aether OS\nExec=sudo -E calamares\nIcon=aether-logo\nCategories=System;\n' | install -Dm644 /dev/stdin "$d/usr/share/applications/aether-install.desktop"
-  # Firefox without telemetry/studies/Pocket
-  install -Dm644 config/firefox-policies.json "$d/usr/lib/firefox/distribution/policies.json"
+  # Brave without Rewards/Wallet/VPN/AI chat/telemetry (managed policy), and native Wayland via brave-bin's flags file
+  install -Dm644 config/brave-policies.json "$d/etc/brave/policies/managed/aether.json"
+  install -Dm644 config/skel/.config/brave-flags.conf "$d/etc/skel/.config/brave-flags.conf"
   # Calamares config + branding
   install -d "$d/etc/calamares/modules" "$d/usr/share/calamares/branding"
   install -m644 calamares/settings.conf "$d/etc/calamares/"; install -m644 calamares/modules/*.conf "$d/etc/calamares/modules/"

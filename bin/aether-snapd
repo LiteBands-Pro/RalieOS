@@ -52,7 +52,7 @@ release)
   read -r addr _ < "$st"; zone=$(cat "$zf" 2>/dev/null || true); mon=$(cat "$rt/snapmon" 2>/dev/null || true)
   rm -f "$st"                                  # the loop exits on its next tick...
   if [ -r "$rt/snappid" ]; then read -r pid < "$rt/snappid"; kill "$pid" 2>/dev/null || true; rm -f "$rt/snappid"; fi   # ...and is killed now
-  rm -f "$zf"
+  [ -e "$zf" ] && : > "$zf"
   [ -n "$zone" ] && AETHER_MON=$mon exec aether-snap "$zone" "$addr"
   ;;
 esac

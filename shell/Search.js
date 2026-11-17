@@ -1,5 +1,6 @@
 .pragma library
 // Launcher brain: fuzzy match, calculator, unit converter, quick actions, window switcher.
+var HIDDEN = /^(About Xfce|Avahi .*(Browser)|Advanced Network Configuration|Qt V4L2.*|Qt V4L2 video capture.*)$/
 function fuzzy(q, s) {
     q = q.toLowerCase(); s = s.toLowerCase()
     var qi = 0, sc = 0, last = -2
@@ -81,7 +82,7 @@ function query(q, apps, wins, clip) {
     var cv = convert(q)
     if (cv) head.push({ kind: "calc", title: cv, sub: "Enter to copy", glyph: "check", ref: cv.split(" ")[0] })
     for (i = 0; i < apps.length; i++) {
-        var a = apps[i]; if (a.noDisplay) continue
+        var a = apps[i]; if (a.noDisplay || HIDDEN.test(a.name)) continue
         var sa = q ? Math.max(fuzzy(q, a.name), (a.genericName ? fuzzy(q, a.genericName) - 3 : -1)) : 0
         if (sa >= 0) out.push({ s: q ? sa : -i, kind: "app", title: a.name, sub: a.comment || a.genericName || "", icon: a.icon, ref: a })
     }

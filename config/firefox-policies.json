@@ -1,3 +1,0 @@
-{"policies": {"DisableTelemetry": true, "DisableFirefoxStudies": true, "DisablePocket": true, "DisableFirefoxAccounts": false,
-  "OverrideFirstRunPage": "", "DontCheckDefaultBrowser": true, "UserMessaging": {"ExtensionRecommendations": false, "SkipOnboarding": true},
-  "FirefoxSuggest": {"WebSuggestions": false, "SponsoredSuggestions": false, "ImproveSuggest": false}, "NoDefaultBookmarks": true}}

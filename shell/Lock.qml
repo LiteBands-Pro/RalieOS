@@ -12,7 +12,7 @@ Scope {
     PamContext {
         id: pw
         config: "aether-lock"
-        onCompleted: r => { if (r === PamResult.Success) s.done(); else { s.msg = "Wrong password. Try again."; pw.start() } }
+        onCompleted: r => { if (!Sys.locked) return; if (r === PamResult.Success) s.done(); else { s.msg = "Wrong password. Try again."; pw.start() } }
     }
     PamContext {
         id: fp

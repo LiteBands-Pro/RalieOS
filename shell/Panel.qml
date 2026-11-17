@@ -64,7 +64,7 @@ PanelWindow {
     }
     readonly property int vol: Sys.sink && Sys.sink.audio ? Math.round(Sys.sink.audio.volume * 100) : 0
 
-    Elev { anchors.fill: card; radius: card.radius; level: 3 }
+    Elev { anchors.fill: card; radius: card.radius; level: 2; spread: 10 }   // window margins are 8 top, 16 sides/bottom: the shadow must fit inside
     Rectangle {
         id: card
         x: win.shown ? 16 : 40
@@ -91,6 +91,7 @@ PanelWindow {
 
         // ---------- Quick settings
         Flickable {
+            id: qflick
             visible: Sys.panel === "quick"
             x: 16
             y: 72
@@ -110,8 +111,8 @@ PanelWindow {
                     QsTile { label: "Bluetooth"; detail: Sys.bt ? "On" : "Off"; icon: "bluetooth"; on: Sys.bt; onClicked: Sys.toggleBt() }
                     QsTile { label: "Do not disturb"; detail: Sys.dnd ? "On" : "Off"; icon: "moon"; on: Sys.dnd; onClicked: Settings.dnd = !Settings.dnd }
                     QsTile { label: "Appearance"; detail: Theme.dark ? "Dark" : "Light"; icon: "sun"; on: false; onClicked: Settings.theme = Theme.dark ? "light" : "dark" }
-                    QsTile { label: "Microphone"; detail: Sys.micMuted ? "Muted" : "Live"; icon: "mic"; on: Sys.micMuted; onClicked: Sys.toggleMic() }
-                    QsTile { label: "Camera"; detail: Sys.camBlocked ? "Blocked" : "Available"; icon: "camera"; on: Sys.camBlocked; onClicked: Sys.toggleCam() }
+                    QsTile { label: "Microphone"; detail: Sys.micMuted ? "Muted" : "Live"; icon: "mic"; on: !Sys.micMuted; onClicked: Sys.toggleMic() }
+                    QsTile { label: "Camera"; detail: Sys.camBlocked ? "Blocked" : "Available"; icon: "camera"; on: !Sys.camBlocked; onClicked: Sys.toggleCam() }
                     QsTile { label: "Reduce motion"; detail: Settings.reduceMotion ? "On" : "Off"; icon: "history"; on: Settings.reduceMotion; onClicked: Settings.reduceMotion = !Settings.reduceMotion }
                     QsTile { label: "Window blur"; detail: Settings.blur ? "On" : "Off"; icon: "layout"; on: Settings.blur; onClicked: Settings.blur = !Settings.blur }
                 }
@@ -161,6 +162,19 @@ PanelWindow {
                     Btn { width: (parent.width - 24) / 4; icon: "sliders"; onClicked: { Sys.closeAll(); Sys.settings = true } }
                     Btn { width: (parent.width - 24) / 4; icon: "lock"; onClicked: { Sys.closeAll(); Sys.locked = true } }
                     Btn { width: (parent.width - 24) / 4; icon: "power"; onClicked: Sys.run(["systemctl", "poweroff"]) }
+                }
+            }
+        }
+
+        Item {   // bottom fade: tells the person the quick list scrolls
+            visible: Sys.panel === "quick" && qflick.contentHeight > qflick.height + 4 && !qflick.atYEnd
+            x: 16; y: parent.height - 16 - 36; width: parent.width - 32; height: 36
+            Repeater {
+                model: 6
+                Rectangle {
+                    required property int index
+                    y: index * 6; width: parent.width; height: 6
+                    color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, (index + 1) / 6)
                 }
             }
         }

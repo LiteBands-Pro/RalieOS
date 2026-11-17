@@ -54,9 +54,9 @@ chmod +x scripts/*.sh tools/*.sh tools/*.py lib/* bin/* 2>/dev/null || true
 # --- Calamares AUR pin: a live lookup happens ONLY when explicitly asked to refresh ------------------------------
 resolve_aur_head() {
   local h=""
-  h=$(git ls-remote https://aur.archlinux.org/calamares.git HEAD 2>/dev/null | awk '{print $1; exit}') || true
+  h=$(git ls-remote "https://aur.archlinux.org/${1:-calamares}.git" HEAD 2>/dev/null | awk '{print $1; exit}') || true
   if ! [[ $h =~ ^[0-9a-f]{40}$ ]]; then
-    h=$(curl -fsSL --retry 3 --max-time 30 'https://aur.archlinux.org/cgit/aur.git/atom/?h=calamares' 2>/dev/null \
+    h=$(curl -fsSL --retry 3 --max-time 30 "https://aur.archlinux.org/cgit/aur.git/atom/?h=${1:-calamares}" 2>/dev/null \
         | grep -oE 'id=[0-9a-f]{40}' | head -n1 | cut -d= -f2) || true
   fi
   [[ $h =~ ^[0-9a-f]{40}$ ]] || return 1
@@ -75,6 +75,15 @@ if [ "$REFRESH_CALAMARES" = 1 ]; then
 fi
 [ -n "$CALAMARES_AUR_COMMIT" ] || die "CALAMARES_AUR_COMMIT is empty: set it in pkg/pin.env (or run with --refresh-calamares)"
 [[ $CALAMARES_AUR_COMMIT =~ ^[0-9a-f]{40}$ ]] || die "CALAMARES_AUR_COMMIT must be a full 40-hex commit (got '$CALAMARES_AUR_COMMIT')"
+# Brave (AUR brave-bin): pinned like calamares; an empty pin is resolved once and written back to pkg/pin.env
+: "${BRAVE_AUR_COMMIT:=}"
+if [ -z "$BRAVE_AUR_COMMIT" ]; then
+  echo "==> brave-bin AUR pin is empty: looking up AUR HEAD once (written to pkg/pin.env; review the PKGBUILD facts printed in step 4)"
+  BRAVE_AUR_COMMIT=$(resolve_aur_head brave-bin) || die "could not reach aur.archlinux.org to pin brave-bin: set BRAVE_AUR_COMMIT in pkg/pin.env"
+  sed -i -E "s/^BRAVE_AUR_COMMIT=.*/BRAVE_AUR_COMMIT=$BRAVE_AUR_COMMIT/" pkg/pin.env
+fi
+[[ $BRAVE_AUR_COMMIT =~ ^[0-9a-f]{40}$ ]] || die "BRAVE_AUR_COMMIT must be a full 40-hex commit (got '$BRAVE_AUR_COMMIT')"
+case " $AUR_EXTRA " in *" brave-bin:"*) ;; *) AUR_EXTRA="$AUR_EXTRA brave-bin:$BRAVE_AUR_COMMIT" ;; esac
 AUR_EXTRA_NAMES=""
 for e in $AUR_EXTRA; do
   [[ $e =~ ^[a-z0-9@._+-]+:[0-9a-f]{40}$ ]] || die "AUR_EXTRA entries must be name:40-hex-commit (got '$e')"
@@ -289,7 +298,7 @@ awk -F: -v OFS=: 'BEGIN{n=split("wheel video audio input lp storage network",g,"
 mkdir -p "$A/home/aether"; cp -r config/skel/. "$A/home/aether/"
 mkdir -p "$A/home/aether/.config/hypr"
 printf 'source = /usr/share/aether/hypr/main.conf\n' > "$A/home/aether/.config/hypr/hyprland.conf"; cp config/hypr/hypridle.conf "$A/home/aether/.config/hypr/"
-printf '{"firstRunDone": true, "autoLock": false, "pinned": "aether-install,firefox,foot,thunar,mousepad,mpv,aether-settings"}\n' > "$A/home/aether/.config/aether/settings.json"
+printf '{"firstRunDone": true, "autoLock": false, "pinned": "aether-install,brave-browser,foot,thunar,mousepad,mpv,aether-settings"}\n' > "$A/home/aether/.config/aether/settings.json"
 # live session only: the passwordless live user must be able to unlock (pam_unix refuses empty passwords without nullok). aether-postinstall restores the strict file.
 mkdir -p "$A/etc/pam.d"
 printf '#%%PAM-1.0\nauth     required  pam_unix.so try_first_pass nullok\naccount  required  pam_unix.so\n' > "$A/etc/pam.d/aether-lock"

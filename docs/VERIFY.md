@@ -16,7 +16,7 @@ P9      `sudo pacman -S <pkg>` creates snap-pac pre/post snapshots; GRUB > "Rest
 P11     `./scripts/hwcheck.sh` + docs/HARDWARE.md
 
 ## Window management test (spec item 13)
-1. Open 5 apps in a row (foot x5, firefox, thunar): none resize or move each other; each cascades 32px, none under bar/dock
+1. Open 5 apps in a row (foot x5, brave, thunar): none resize or move each other; each cascades 32px, none under bar/dock
 2. Drag by title bar; drag every edge and corner; Alt+left-drag moves; Alt+right-drag resizes; double-click title maximizes/restores
 3. Minimize with title button, Super+M, dock click; restore from dock click, Super+Shift+M, Alt+Tab, Task view "Minimized"
 4. Snap preview: drag title to left/right edge (halves), corners (quarters), top edge (maximize); release snaps; Reduce motion = instant
