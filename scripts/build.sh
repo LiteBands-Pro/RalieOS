@@ -291,6 +291,7 @@ mkdir -p "$A/home/aether/.config/hypr"
 printf 'source = /usr/share/aether/hypr/main.conf\n' > "$A/home/aether/.config/hypr/hyprland.conf"; cp config/hypr/hypridle.conf "$A/home/aether/.config/hypr/"
 printf '{"firstRunDone": true, "autoLock": false, "pinned": "aether-install,firefox,foot,thunar,mousepad,mpv,aether-settings"}\n' > "$A/home/aether/.config/aether/settings.json"
 # live session only: the passwordless live user must be able to unlock (pam_unix refuses empty passwords without nullok). aether-postinstall restores the strict file.
+mkdir -p "$A/etc/pam.d"
 printf '#%%PAM-1.0\nauth     required  pam_unix.so try_first_pass nullok\naccount  required  pam_unix.so\n' > "$A/etc/pam.d/aether-lock"
 chown -R 1000:1000 "$A/home/aether"     # live user must be able to write ~/.config (mkarchiso keeps numeric owners)
 # services: system + user (symlinks resolve once packages are installed)

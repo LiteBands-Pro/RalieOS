@@ -20,7 +20,7 @@ Not booted/built here: guarded by `tests/test-branding.sh`; the menu rewrite was
 - **VM / bare-metal session:** new `bin/aether-session greeter|hyprland` is the greetd entry point. It sets `WLR_RENDERER_ALLOW_SOFTWARE`, picks real GPUs over simpledrm for `WLR_DRM_DEVICES`/`AQ_DRM_DEVICES`, and on VMs or without a render node sets `WLR_NO_HARDWARE_CURSORS`, `AQ_NO_MODIFIERS`, llvmpipe, and writes `~/.cache/aether/hypr-gpu.conf` (`cursor:no_hardware_cursors = 1`) which `hyprland.conf` sources. Unverified assumption: Hyprland 0.54 ignores a `source` glob with no match.
 
 ---
-# Security & bug-fix pass (unbooted)
+# Security & bug-fix pass
 
 **Nothing here was booted, built on Arch, or runtime-tested.** Verified only by `tests/run-all.sh` (QML lint, JS tests, bash syntax, new static/unit tests below). `shellcheck` is not installed in the authoring sandbox: `tests/test-shellcheck.sh` skips (loudly) until it is. See `docs/BOOT-CHECKLIST.md` for everything that needs a real boot/build.
 

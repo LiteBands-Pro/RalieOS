@@ -5,18 +5,29 @@
 # Aether OS
 ### *Light as air.*
 
-A flat, fast, secure-by-default Arch Linux desktop.<br>
-**archiso** · **Hyprland** · **Quickshell** · **Calamares** · **Btrfs snapshots**
+**A flat, fast, secure-by-default Arch Linux desktop.**<br>
+Hyprland · Quickshell · Calamares · Btrfs time-travel
 
-![status](https://img.shields.io/badge/status-pre--boot%20(unbooted)-orange)
+![status](https://img.shields.io/badge/live%20session-booted%20%E2%9C%94-brightgreen)
+![installer](https://img.shields.io/badge/installer-hardening%20in%20progress-orange)
 ![base](https://img.shields.io/badge/base-Arch%20Linux-1793D1?logo=archlinux&logoColor=white)
 ![compositor](https://img.shields.io/badge/compositor-Hyprland-58E1FF)
+![shell](https://img.shields.io/badge/shell-Quickshell-6FBEE9)
 ![license](https://img.shields.io/badge/license-MIT-green)
+
+<img src="docs/screenshots/desktop.png" alt="Aether OS desktop" width="100%">
 
 </div>
 
-> **Heads-up:** this tree has been syntax-checked and unit-tested offline but **never booted**.
-> Expect first-boot fixes. See [`docs/BOOT-CHECKLIST.md`](docs/BOOT-CHECKLIST.md).
+---
+
+## ✅ Status
+
+| Piece | State |
+|---|---|
+| 💿 **Live ISO** | **Boots and runs.** Desktop, launcher, quick settings and notifications are all working (screenshots below). |
+| 🧰 **Installer (Calamares)** | Being hardened: kernel-copy, LUKS and account fixes landed, full install test pending. |
+| 🖥️ **Installed system** | Not fully verified yet. Follow [`docs/BOOT-CHECKLIST.md`](docs/BOOT-CHECKLIST.md) and report what you see. |
 
 ---
 
@@ -25,26 +36,40 @@ A flat, fast, secure-by-default Arch Linux desktop.<br>
 | | |
 |---|---|
 | 🪶 **Light** | Quickshell QML shell, zram, `vfr` rendering, RAM-friendly live overlay ([docs/RAM.md](docs/RAM.md)) |
-| 🎨 **Flat design system** | One token file → GTK, Qt, foot, Plymouth, GRUB, Calamares. 8 accents × light/dark, WCAG-checked |
+| 🎨 **One design system** | A single token file drives GTK, Qt, foot, Plymouth, GRUB and Calamares. 8 accents × light/dark, WCAG-checked |
 | 🧭 **Snap everywhere** | Drag-to-edge snap assist, layout picker, window switcher, overview, hot corner, dock |
-| 🔎 **Launcher** | Apps, windows, calculator, unit converter, clipboard, quick settings, all in one palette |
-| 🛡️ **Secure by default** | Locked root, signed `[aether]` repo, default-drop firewall, hardened sysctl, plain-text UI, polkit-gated camera/modules |
-| ⏪ **Undo anything** | snapper + snap-pac + grub-btrfs: *Restore previous state* in the boot menu |
-| 📌 **Reproducible** | Whole ISO built from a pinned Arch Linux Archive date; `aether-update --snapshot` moves the pin |
+| 🔎 **One launcher** | Apps, windows, calculator, unit converter, clipboard and quick settings in a single palette |
+| ⚡ **Instant terminal** | New terminals greet you with `aether-fetch`: system info in ~3 ms, no extra processes |
+| 🛡️ **Secure by default** | Locked root, signed `[aether]` repo, default-drop firewall, hardened sysctl, plain-text UI, polkit-gated camera and modules |
+| ⏪ **Undo anything** | snapper + snap-pac + grub-btrfs: *Restore previous state* right in the boot menu |
+| 📌 **Reproducible** | The whole ISO is built from a pinned Arch Linux Archive date; `aether-update --snapshot` moves the pin |
 
 ## 🖼️ Screenshots
 
 <div align="center">
 
-<img src="docs/screenshots/desktop.png" alt="Desktop" width="100%">
-
 | Launcher | Quick settings | Notifications |
 |---|---|---|
 | <img src="docs/screenshots/launcher.png" alt="Launcher"> | <img src="docs/screenshots/quick-settings.png" alt="Quick settings"> | <img src="docs/screenshots/notifications.png" alt="Notifications"> |
 
-<sub>Captured from a running Aether session.</sub>
+<sub>Captured from a running Aether live session.</sub>
 
 </div>
+
+## ⌨️ Keys worth knowing
+
+`Super` is the main key.
+
+| Keys | Action | Keys | Action |
+|---|---|---|---|
+| `Super` + `Space` | Launcher | `Super` + `Tab` | Overview |
+| `Alt` + `Tab` | Window switcher | `Super` + `G` | Layout picker |
+| `Super` + `←` `→` `↑` | Snap left, right, max | `Super` + `↓` | Restore size |
+| `Super` + `M` | Minimize (`+Shift` restores) | `Super` + `Q` | Close window |
+| `Super` + `L` | Lock | `Super` + `,` / `N` | Quick settings / notifications |
+| `Super` + `Enter` | Terminal | `Super` + `E` | Files |
+| `Super` + `Shift` + `R` | Screen record | `Print` | Screenshot to clipboard |
+| `Super` + `F10` | Game mode | `Alt` + drag | Move (left) / resize (right) |
 
 ## 🚀 Build the ISO
 

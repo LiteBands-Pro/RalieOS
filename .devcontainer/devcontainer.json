@@ -1,6 +1,0 @@
-{
-  "name": "AetherOS",
-  "image": "mcr.microsoft.com/devcontainers/universal:2",
-  "postStartCommand": "nohup bash /workspaces/AetherOS/scripts/vm.sh > /tmp/vm-start.log 2>&1 &",
-  "forwardPorts": [6080]
-}
