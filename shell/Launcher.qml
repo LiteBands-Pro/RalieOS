@@ -22,14 +22,19 @@ PanelWindow {
     property var clip: []
     property var results: S.query(input.text, DesktopEntries.applications.values, ToplevelManager.toplevels.values, clip)
     Component.onCompleted: { shown = true; input.forceActiveFocus() }
+    function launchApp(e) {
+        if (e.runInTerminal) Quickshell.execDetached(["foot", "-e"].concat(e.command))
+        else e.execute()
+    }
     function run(it) {
         if (!it) return
-        Sys.launcher = false
-        if (it.kind === "app") it.ref.execute()
+        // act FIRST, close afterwards: closing unloads this window, and code that runs after the unload can silently do nothing
+        if (it.kind === "app") launchApp(it.ref)
         else if (it.kind === "win") it.ref.activate()
-        else if (it.kind === "calc") Sys.run(["wl-copy", "--", String(it.ref)])
-        else if (it.kind === "clip") Sys.run(["sh", "-c", 'cliphist decode "$1" | wl-copy', "sh", String(parseInt(it.ref))])
-        else if (it.kind === "qs") Sys.quick(it.key)
+        else if (it.kind === "calc") Quickshell.execDetached(["wl-copy", "--", String(it.ref)])
+        else if (it.kind === "clip") Quickshell.execDetached(["sh", "-c", 'cliphist decode "$1" | wl-copy', "sh", String(parseInt(it.ref))])
+        else if (it.kind === "qs") Qt.callLater(Sys.quick, it.key)
+        Qt.callLater(function() { Sys.launcher = false })
     }
     Process { id: clipP; command: ["cliphist", "list"]; stdout: StdioCollector { onStreamFinished: win.clip = text.split("\n") } }
     Rectangle { anchors.fill: parent; color: Theme.scrim; opacity: win.shown ? 1 : 0; Behavior on opacity { Anim {} } }

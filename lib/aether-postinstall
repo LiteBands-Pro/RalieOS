@@ -20,18 +20,24 @@ systemctl enable greetd.service >/dev/null 2>&1 || bad "cannot enable greetd.ser
 # live PAM override (nullok for the passwordless live user) must not survive: restore the strict lock-screen PAM file
 install -Dm644 /usr/share/aether/pam-aether-lock /etc/pam.d/aether-lock || bad "cannot restore strict aether-lock PAM file"
 
-# 1b. kernel image: archiso keeps vmlinuz on the medium, so the unpacked /boot has none and mkinitcpio fails with
-#     "Invalid option -k -- '/boot/vmlinuz-linux' must be readable". The linux package always ships it under /usr/lib/modules.
-if [ ! -r /boot/vmlinuz-linux ]; then
-  kimg=""
-  for k in /usr/lib/modules/*/vmlinuz; do
-    [ -r "$k" ] || continue
-    [ -z "$kimg" ] && kimg=$k
-    [ "$(cat "${k%vmlinuz}pkgbase" 2>/dev/null)" = linux ] && { kimg=$k; break; }
-  done
-  [ -n "$kimg" ] && install -Dm644 "$kimg" /boot/vmlinuz-linux
+# 1b. kernel image. archiso keeps vmlinuz on the medium, so the unpacked /boot has none (mkinitcpio then fails with
+#     "Invalid option -k -- '/boot/vmlinuz-linux' must be readable"). The linux package always ships it under /usr/lib/modules.
+#     Always rewrite it from there with a plain read/write copy: the squashfs stores all-zero blocks as holes, and cp/install/rsync keep
+#     those holes on Btrfs; GRUB's Btrfs driver cannot read hole extents ("error: premature end of file /@/boot/vmlinuz-linux").
+kimg=""
+for k in /usr/lib/modules/*/vmlinuz; do
+  [ -r "$k" ] || continue
+  [ -z "$kimg" ] && kimg=$k
+  [ "$(cat "${k%vmlinuz}pkgbase" 2>/dev/null)" = linux ] && { kimg=$k; break; }
+done
+if [ -n "$kimg" ]; then
+  rm -f /boot/vmlinuz-linux
+  cat "$kimg" > /boot/vmlinuz-linux && chmod 644 /boot/vmlinuz-linux && sync
+  cmp -s "$kimg" /boot/vmlinuz-linux || bad "kernel copy to /boot differs from the packaged kernel"
 fi
 [ -r /boot/vmlinuz-linux ] || bad "no kernel image: /boot/vmlinuz-linux missing and none under /usr/lib/modules"
+[ "$(stat -c %s /boot/vmlinuz-linux 2>/dev/null || echo 0)" -gt 5000000 ] || bad "/boot/vmlinuz-linux is missing or truncated"
+
 # initramfs: the live image's archiso hooks (memdisk/archiso/archiso_loop_mnt...) wait for /dev/disk/by-label/AETHER_* forever on a
 # real disk (the dev-disk-by-label timeout). Remove every archiso drop-in/preset; our own HOOKS are written below.
 rm -f /etc/mkinitcpio.conf.d/archiso.conf /etc/mkinitcpio.conf.d/*archiso*.conf /etc/mkinitcpio.d/archiso.preset
