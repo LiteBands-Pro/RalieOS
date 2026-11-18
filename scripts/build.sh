@@ -179,11 +179,34 @@ arch-nspawn -C "$B/pacman-chroot.conf" "$CHROOT/root" pacman -Syu --noconfirm --
 BUILD_USER=${SUDO_USER:-}
 { [ -n "$BUILD_USER" ] && [ "$BUILD_USER" != root ]; } || BUILD_USER=builder
 id "$BUILD_USER" >/dev/null 2>&1 || useradd -m -u 1001 -s /bin/bash "$BUILD_USER"
+prefetch_sources() {  # $1 = AUR dir: download URL sources up front with retries (+ a GitHub mirror for codeberg.org); makepkg then finds them and only verifies the checksums
+  local dir=$1 line name url alt
+  [ -f "$dir/.SRCINFO" ] || return 0
+  while IFS= read -r line; do
+    line=${line#*= }; name=""; url=$line
+    case $line in *::*) name=${line%%::*}; url=${line#*::} ;; esac
+    case $url in http://*|https://*) ;; *) continue ;; esac
+    [ -n "$name" ] || name=$(basename "$url")
+    [ -e "$dir/$name" ] && continue
+    for alt in "$url" "${url/https:\/\/codeberg.org\/Calamares\/calamares\//https://github.com/calamares/calamares/}"; do
+      if curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 -o "$dir/$name.part" "$alt"; then mv "$dir/$name.part" "$dir/$name"; break; fi
+      rm -f "$dir/$name.part"; echo "   download failed: $alt"
+    done
+  done < <(grep -E '^[[:space:]]*source(_x86_64)? = ' "$dir/.SRCINFO" | sed 's/^[[:space:]]*//')
+  chown -R "$BUILD_USER" "$dir"
+}
 build_pkg() {  # $1 = dir containing PKGBUILD; further args go to makechrootpkg (e.g. -I <pkgfile>)
   local dir=$1 f; shift
   rm -f "$dir"/*.pkg.tar.zst "$dir"/*.pkg.tar.zst.sig
   chown -R "$BUILD_USER" "$dir"        # makepkg (as $BUILD_USER) downloads sources and writes the package here
-  ( cd "$dir" && SUDO_USER=$BUILD_USER makechrootpkg -c -r "$CHROOT" "$@" ) || return 1
+  prefetch_sources "$dir"
+  # source downloads (codeberg.org, GitHub, AUR) occasionally fail on a flaky network ("Could not resolve host"): retry the whole build 3 times
+  local try
+  for try in 1 2 3; do
+    ( cd "$dir" && SUDO_USER=$BUILD_USER makechrootpkg -c -r "$CHROOT" "$@" ) && break
+    [ "$try" = 3 ] && return 1
+    echo "==> build of $(basename "$dir") failed (attempt $try/3), retrying in 20 s"; sleep 20
+  done
   for f in "$dir"/*.pkg.tar.zst; do
     [ -e "$f" ] || die "makechrootpkg produced no package in $dir"
     if [ "$SIGN" = 1 ]; then
@@ -271,7 +294,7 @@ if [ -f "$B/aur-calamares/.SRCINFO" ]; then
     exit 1
   fi
 fi
-build_pkg "$B/aur-calamares" "${EXTRA_IARGS[@]}"
+build_pkg "$B/aur-calamares"   # no -I: calamares needs nothing from the other AUR packages (brave-bin would only bloat its chroot)
 unset GNUPGHOME      # not needed by mkarchiso; keep the repo-signing homedir out of its environment
 
 echo "==> 5/6 assemble archiso profile"

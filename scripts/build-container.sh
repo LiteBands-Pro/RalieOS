@@ -14,7 +14,7 @@ IMG=aether-builder
 mkdir -p out
 env_args=(); for v in AETHER_URL AETHER_REPO_URL CALAMARES_AUR_COMMIT AETHER_ARCHIVE_DATE; do [ -n "${!v:-}" ] && env_args+=(-e "$v=${!v}"); done
 # --privileged: mkarchroot/makechrootpkg/mkarchiso need mount namespaces and loop-free but privileged chroot setup.
-"$ENGINE" run --rm --privileged --platform "$PLATFORM" ${env_args[@]+"${env_args[@]}"} \
+"$ENGINE" run --rm --privileged --dns 1.1.1.1 --dns 8.8.8.8 --platform "$PLATFORM" ${env_args[@]+"${env_args[@]}"} \
   -v "$PWD":/src:ro -v "$PWD/out":/out -v aether-cache:/cache \
   "$IMG" /src/scripts/container-entrypoint.sh
 [ "$(id -u)" = 0 ] || { [ "$ENGINE" = docker ] && docker run --rm -v "$PWD/out":/out "$IMG" chown -R "$(id -u):$(id -g)" /out || true; }
