@@ -76,6 +76,7 @@ fi
 [ -n "$CALAMARES_AUR_COMMIT" ] || die "CALAMARES_AUR_COMMIT is empty: set it in pkg/pin.env (or run with --refresh-calamares)"
 [[ $CALAMARES_AUR_COMMIT =~ ^[0-9a-f]{40}$ ]] || die "CALAMARES_AUR_COMMIT must be a full 40-hex commit (got '$CALAMARES_AUR_COMMIT')"
 # Brave (AUR brave-bin): pinned like calamares; an empty pin is resolved once and written back to pkg/pin.env
+: "${SOURCE_MIRROR_BASES:=}"
 : "${BRAVE_AUR_COMMIT:=}"
 if [ -z "$BRAVE_AUR_COMMIT" ]; then
   echo "==> brave-bin AUR pin is empty: looking up AUR HEAD once (written to pkg/pin.env; review the PKGBUILD facts printed in step 4)"
@@ -179,20 +180,40 @@ arch-nspawn -C "$B/pacman-chroot.conf" "$CHROOT/root" pacman -Syu --noconfirm --
 BUILD_USER=${SUDO_USER:-}
 { [ -n "$BUILD_USER" ] && [ "$BUILD_USER" != root ]; } || BUILD_USER=builder
 id "$BUILD_USER" >/dev/null 2>&1 || useradd -m -u 1001 -s /bin/bash "$BUILD_USER"
-prefetch_sources() {  # $1 = AUR dir: download URL sources up front with retries (+ a GitHub mirror for codeberg.org); makepkg then finds them and only verifies the checksums
-  local dir=$1 line name url alt
+try_url() {  # url out expected-sha256 : download one candidate and accept it only if it matches the pinned checksum
+  local url=$1 out=$2 want=$3 got
+  curl -fsSL --connect-timeout 15 --max-time 900 --retry 2 --retry-all-errors --retry-delay 3 -o "$out.part" "$url" || { rm -f "$out.part"; return 1; }
+  if [ -n "$want" ] && [ "$want" != SKIP ]; then
+    got=$(sha256sum "$out.part" | cut -d' ' -f1)
+    [ "$got" = "$want" ] || { echo "   rejected (checksum differs, not the same file): $url"; rm -f "$out.part"; return 1; }
+  fi
+  mv "$out.part" "$out"
+}
+prefetch_sources() {  # $1 = AUR dir: put URL sources in place BEFORE makepkg runs (makepkg then verifies the pinned checksums again)
+  # Order: local cache (sources/, kept between CI runs; you can also drop a file there) -> the upstream URL -> mirrors. A mirror is only
+  # accepted when its bytes match the PKGBUILD's sha256, so an unverified or wrong mirror can never inject anything.
+  # Mirrors: every base in SOURCE_MIRROR_BASES (pkg/pin.env) as <base>/<file>, then the Internet Archive's raw copy of the upstream URL.
+  # Calamares 3.4+ is released ONLY on codeberg.org (no GitHub mirror exists unless you upload one).
+  local dir=$1 line name url want n=0 cache=$ROOT/sources base got=0
+  local -a srcs=() sums=()
   [ -f "$dir/.SRCINFO" ] || return 0
-  while IFS= read -r line; do
-    line=${line#*= }; name=""; url=$line
+  mkdir -p "$cache"
+  while IFS= read -r line; do srcs+=("${line#*= }"); done < <(grep -E '^[[:space:]]*source(_x86_64)? = ' "$dir/.SRCINFO")
+  while IFS= read -r line; do sums+=("${line#*= }"); done < <(grep -E '^[[:space:]]*sha256sums(_x86_64)? = ' "$dir/.SRCINFO")
+  for line in "${srcs[@]}"; do
+    want=${sums[$n]:-}; n=$((n + 1)); name=""; url=$line
     case $line in *::*) name=${line%%::*}; url=${line#*::} ;; esac
     case $url in http://*|https://*) ;; *) continue ;; esac
     [ -n "$name" ] || name=$(basename "$url")
     [ -e "$dir/$name" ] && continue
-    for alt in "$url" "${url/https:\/\/codeberg.org\/Calamares\/calamares\//https://github.com/calamares/calamares/}"; do
-      if curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 -o "$dir/$name.part" "$alt"; then mv "$dir/$name.part" "$dir/$name"; break; fi
-      rm -f "$dir/$name.part"; echo "   download failed: $alt"
+    if [ -s "$cache/$name" ]; then echo "   using cached source $name"; cp "$cache/$name" "$dir/$name"; continue; fi
+    got=0
+    for cand in "$url" $(for base in ${SOURCE_MIRROR_BASES:-}; do echo "${base%/}/$name"; done) "https://web.archive.org/web/2id_/$url"; do
+      echo "   fetching $name from $cand"
+      if try_url "$cand" "$dir/$name" "$want"; then cp "$dir/$name" "$cache/$name"; got=1; break; fi
     done
-  done < <(grep -E '^[[:space:]]*source(_x86_64)? = ' "$dir/.SRCINFO" | sed 's/^[[:space:]]*//')
+    [ "$got" = 1 ] || echo "   no source for $name could be downloaded (makepkg will try the original URL once more)"
+  done
   chown -R "$BUILD_USER" "$dir"
 }
 build_pkg() {  # $1 = dir containing PKGBUILD; further args go to makechrootpkg (e.g. -I <pkgfile>)
@@ -200,7 +221,7 @@ build_pkg() {  # $1 = dir containing PKGBUILD; further args go to makechrootpkg 
   rm -f "$dir"/*.pkg.tar.zst "$dir"/*.pkg.tar.zst.sig
   chown -R "$BUILD_USER" "$dir"        # makepkg (as $BUILD_USER) downloads sources and writes the package here
   prefetch_sources "$dir"
-  # source downloads (codeberg.org, GitHub, AUR) occasionally fail on a flaky network ("Could not resolve host"): retry the whole build 3 times
+  # source downloads (codeberg.org, GitHub, AUR) occasionally fail on a flaky network or outage ("Could not resolve host"): retry the whole build 3 times
   local try
   for try in 1 2 3; do
     ( cd "$dir" && SUDO_USER=$BUILD_USER makechrootpkg -c -r "$CHROOT" "$@" ) && break
