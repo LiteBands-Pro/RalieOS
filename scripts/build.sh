@@ -154,7 +154,13 @@ fi
 
 echo "==> 2/6 verify every package resolves and Hyprland == $HYPRLAND_VER"
 mkdir -p "$B/db"; PAC="pacman --config $B/pacman-chroot.conf --dbpath $B/db"   # private db: host untouched
-$PAC -Sy >/dev/null
+# archive.archlinux.org is slow / rate-limits CI runners ("Connection timed out after 10001 milliseconds"): no download timeout, 5 attempts
+synced=0
+for try in 1 2 3 4 5; do
+  if $PAC -Sy --disable-download-timeout >/dev/null; then synced=1; break; fi
+  echo "   archive.archlinux.org did not answer (attempt $try/5), retrying in 30 s"; sleep 30
+done
+[ "$synced" = 1 ] || die "could not sync the pinned Arch Archive snapshot (is archive.archlinux.org reachable? re-run later)"
 for p in $(grep -v '^aether-\|^calamares' iso/packages.x86_64); do
   case " $AUR_EXTRA_NAMES " in *" $p "*) continue ;; esac
   $PAC -Si "$p" >/dev/null 2>&1 || echo "  MISSING in snapshot: $p"
@@ -173,7 +179,7 @@ fi
 # Pre-seed what the AUR calamares build needs (python + Qt6), so a PKGBUILD that under-declares them still builds,
 # and bring the cached root chroot to the pinned snapshot. makechrootpkg copies this root for every build.
 CAL_SEED=(python python-yaml python-jsonschema qt6-base qt6-svg qt6-declarative qt6-tools)
-arch-nspawn -C "$B/pacman-chroot.conf" "$CHROOT/root" pacman -Syu --noconfirm --needed "${CAL_SEED[@]}"
+arch-nspawn -C "$B/pacman-chroot.conf" "$CHROOT/root" pacman -Syu --disable-download-timeout --noconfirm --needed "${CAL_SEED[@]}"
 
 # makechrootpkg runs makepkg as the INVOKING user taken from $SUDO_USER; as plain root (CI container, root shell) that is empty and it
 # dies with "id: '': no such user" + sudo usage + "Could not download sources". Give it a real unprivileged user.
