@@ -20,23 +20,11 @@ systemctl enable greetd.service >/dev/null 2>&1 || bad "cannot enable greetd.ser
 # live PAM override (nullok for the passwordless live user) must not survive: restore the strict lock-screen PAM file
 install -Dm644 /usr/share/aether/pam-aether-lock /etc/pam.d/aether-lock || bad "cannot restore strict aether-lock PAM file"
 
-# 1b. kernel image. archiso keeps vmlinuz on the medium, so the unpacked /boot has none (mkinitcpio then fails with
-#     "Invalid option -k -- '/boot/vmlinuz-linux' must be readable"). The linux package always ships it under /usr/lib/modules.
-#     Always rewrite it from there with a plain read/write copy: the squashfs stores all-zero blocks as holes, and cp/install/rsync keep
-#     those holes on Btrfs; GRUB's Btrfs driver cannot read hole extents ("error: premature end of file /@/boot/vmlinuz-linux").
-kimg=""
-for k in /usr/lib/modules/*/vmlinuz; do
-  [ -r "$k" ] || continue
-  [ -z "$kimg" ] && kimg=$k
-  [ "$(cat "${k%vmlinuz}pkgbase" 2>/dev/null)" = linux ] && { kimg=$k; break; }
-done
-if [ -n "$kimg" ]; then
-  rm -f /boot/vmlinuz-linux
-  cat "$kimg" > /boot/vmlinuz-linux && chmod 644 /boot/vmlinuz-linux && sync
-  cmp -s "$kimg" /boot/vmlinuz-linux || bad "kernel copy to /boot differs from the packaged kernel"
-fi
-[ -r /boot/vmlinuz-linux ] || bad "no kernel image: /boot/vmlinuz-linux missing and none under /usr/lib/modules"
-[ "$(stat -c %s /boot/vmlinuz-linux 2>/dev/null || echo 0)" -gt 5000000 ] || bad "/boot/vmlinuz-linux is missing or truncated"
+# 1b. kernel image: shellprocess@kernel already copied it after unpackfs; this makes it certain (missing / <5 MB / unreadable -> copy again, verify
+#     size + SHA-256, sync). Details and the "premature end of file" background: lib/aether-kernel-copy.
+/usr/lib/aether/aether-kernel-copy / || bad "kernel copy to /boot failed (see aether-kernel-copy output above)"
+[ -r /boot/vmlinuz-linux ] || bad "no kernel image: /boot/vmlinuz-linux missing"
+[ "$(stat -c %s /boot/vmlinuz-linux 2>/dev/null || echo 0)" -gt 5000000 ] || bad "/boot/vmlinuz-linux is missing or smaller than 5 MB (truncated)"
 
 # initramfs: the live image's archiso hooks (memdisk/archiso/archiso_loop_mnt...) wait for /dev/disk/by-label/AETHER_* forever on a
 # real disk (the dev-disk-by-label timeout). Remove every archiso drop-in/preset; our own HOOKS are written below.
@@ -124,12 +112,18 @@ if [ "$luks" = 1 ]; then
 fi
 plymouth-set-default-theme aether >/dev/null 2>&1 || bad "plymouth-set-default-theme aether failed"
 grep -qs '^Theme=aether$' /etc/plymouth/plymouthd.conf || bad "Plymouth default theme is not aether (/etc/plymouth/plymouthd.conf)"
-mkinitcpio -P || bad "mkinitcpio failed"
+mkinitcpio -P || bad "mkinitcpio failed (exit code != 0)"
+for img in /boot/initramfs-linux.img /boot/initramfs-linux-fallback.img; do
+  [ -s "$img" ] || bad "$img is missing or empty after mkinitcpio"
+done
+sync
 chmod 600 /boot/initramfs-linux*.img 2>/dev/null || true    # images may embed the LUKS keyfile
 
 # 6. snapshots (Btrfs only), then final GRUB config
 /usr/lib/aether/aether-setup-snapshots || log "snapshots skipped"
-grub-mkconfig -o /boot/grub/grub.cfg
+grub-mkconfig -o /boot/grub/grub.cfg || bad "grub-mkconfig failed"
+# Btrfs root: the menu entry must boot the @ subvolume, otherwise GRUB loads /boot/vmlinuz-linux from the wrong place
+if [ "$btrfs" = 1 ] && ! grep -qs 'rootflags=subvol=@' /boot/grub/grub.cfg; then bad "grub.cfg has no rootflags=subvol=@ entry for the Btrfs root"; fi
 # our own menu entries read "Aether OS" (not "Aether OS GNU/Linux" / "... Linux"); aether-grub-rename.path re-applies this after every later grub-mkconfig
 /usr/lib/aether/aether-grub-rename
 

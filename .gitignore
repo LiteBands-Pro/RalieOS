@@ -4,3 +4,5 @@ snapshot
 repo-url
 __pycache__/
 sources/
+aether-disk.qcow2
+aether-disk.OVMF_VARS.fd

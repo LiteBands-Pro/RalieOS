@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# aether-kernel-copy <target-root>
+# Make <root>/boot/vmlinuz-linux a COMPLETE, hole-free, verified copy of the installed kernel.
+#   archiso keeps the kernel on the medium (not inside airootfs.sfs), so after `unpackfs` the target /boot has none and
+#   mkinitcpio fails with "Invalid option -k -- '/boot/vmlinuz-linux' must be readable".
+#   cp/install/rsync keep the squashfs's zero-block holes on Btrfs; GRUB's Btrfs driver cannot read them
+#   ("premature end of file /@/boot/vmlinuz-linux"), so the copy is a plain read/write copy, flushed, and compared byte for byte.
+# Source order: the medium's kernel (/run/archiso/bootmnt/arch/boot/x86_64/vmlinuz-linux), else the packaged kernel in <root>/usr/lib/modules
+# (inside the Calamares chroot the medium is not mounted; it is the same file). Runs from Calamares (shellprocess@kernel, outside the chroot, right
+# after unpackfs) AND from aether-postinstall (root "/"), so either one alone is enough.
+set -euo pipefail
+root=${1:-/}; root=${root%/}; dest=$root/boot/vmlinuz-linux; tmp=$dest.part
+min=5000000; mnt=${AETHER_BOOTMNT:-/run/archiso/bootmnt}
+die() { echo "aether-kernel-copy: $*" >&2; rm -f "$tmp"; exit 1; }
+
+src=""
+for c in "$mnt/arch/boot/x86_64/vmlinuz-linux" "$mnt/boot/vmlinuz-linux"; do
+  [ -s "$c" ] && { src=$c; break; }
+done
+if [ -z "$src" ]; then
+  for k in "$root"/usr/lib/modules/*/vmlinuz; do
+    [ -s "$k" ] || continue
+    [ -z "$src" ] && src=$k
+    [ "$(cat "${k%vmlinuz}pkgbase" 2>/dev/null)" = linux ] && { src=$k; break; }
+  done
+fi
+[ -n "$src" ] || die "no kernel found (looked in $mnt and $root/usr/lib/modules)"
+size=$(stat -c %s "$src"); [ "$size" -ge "$min" ] || die "$src is only $size bytes (a kernel is >5 MB): refusing to copy a truncated file"
+
+mkdir -p "$root/boot"; rm -f "$tmp" "$dest"
+cat "$src" > "$tmp"                      # plain read/write: never a sparse/reflinked copy
+sync "$tmp" 2>/dev/null || sync          # flush Btrfs delayed allocation before anything reads or snapshots it
+[ "$(stat -c %s "$tmp")" = "$size" ] || die "copy is $(stat -c %s "$tmp") bytes, expected $size"
+[ "$(sha256sum < "$src" | cut -d' ' -f1)" = "$(sha256sum < "$tmp" | cut -d' ' -f1)" ] || die "SHA-256 of the copy differs from $src"
+mv -f "$tmp" "$dest"; chmod 644 "$dest"; sync
+echo "aether-kernel-copy: $dest ($size bytes, sha256 verified) from $src"
