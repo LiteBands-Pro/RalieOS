@@ -32,7 +32,7 @@ Singleton {
     function togglePanel(k) { if (Date.now() - lastClear < 250) return; var v = panel === k ? "" : k; closeAll(); panel = v; if (v) refresh() }
     function sh(cmd) { Quickshell.execDetached(["sh", "-c", cmd]) }      // only for constant strings; build untrusted input into argv via run()
     function run(argv) { Quickshell.execDetached(argv) }
-    function sfx(n) { if (Settings.sounds) Quickshell.execDetached(["pw-play", "/usr/share/sounds/aether/stereo/" + n + ".wav"]) }
+    function sfx(n) { if (Settings.sounds) Quickshell.execDetached(["pw-play", "/usr/share/sounds/ralie/stereo/" + n + ".wav"]) }
     function mins(s) { var p = s.split(":"); return parseInt(p[0]) * 60 + parseInt(p[1] || 0) }
 
     // ---- palette actions (launcher "> ..." items)
@@ -52,7 +52,7 @@ Singleton {
 
     // ---- focus modes
     function setFocus(m) { var wasGame = Settings.focus === "gaming"; Settings.focus = m;
-        if (m === "gaming" || wasGame) run(["pkexec", "/usr/lib/aether/aether-gamemode", m === "gaming" ? "on" : "off"])   // CPU/GPU/PCIe tuning, reversible
+        if (m === "gaming" || wasGame) run(["pkexec", "/usr/lib/ralie/ralie-gamemode", m === "gaming" ? "on" : "off"])   // CPU/GPU/PCIe tuning, reversible
         var pp = ({ off: "balanced", work: "balanced", gaming: "performance", quiet: "power-saver" }[m] || "balanced"); run(["powerprofilesctl", "set", pp]); profile = pp }
     function applyHypr() {
         var f = Settings.focus
@@ -61,11 +61,11 @@ Singleton {
         if (f === "gaming") c.push("keyword decoration:blur:enabled 0", "keyword misc:vfr 0", "keyword misc:vrr 2", "keyword general:gaps_in 0", "keyword general:gaps_out 0", "keyword decoration:rounding 0", "keyword decoration:shadow:enabled 0")
         else if (f === "work") c.push("keyword general:gaps_out 4")
         else if (f === "quiet") c.push("keyword general:gaps_out 24")
-        run(["sh", "-c", 'aether-windows-conf "$1" "$2" "$3" >/dev/null; hyprctl reload >/dev/null; hyprctl --batch "$4" >/dev/null', "sh",
+        run(["sh", "-c", 'ralie-windows-conf "$1" "$2" "$3" >/dev/null; hyprctl reload >/dev/null; hyprctl --batch "$4" >/dev/null', "sh",
              Settings.tiling ? "tiling" : "floating", String(Settings.focusMode), String(Settings.titleButtons), c.join(" ; ")])
     }
     // Game mode: no idle-lock / sleep while it is on (the hardware tuning lives in /run and is gone after a reboot, so "gaming" is never restored at login)
-    Process { command: ["systemd-inhibit", "--what=idle:sleep", "--who=Aether", "--why=Game mode", "--mode=block", "sleep", "infinity"]; running: Settings.loaded && Settings.focus === "gaming" }
+    Process { command: ["systemd-inhibit", "--what=idle:sleep", "--who=Ralie", "--why=Game mode", "--mode=block", "sleep", "infinity"]; running: Settings.loaded && Settings.focus === "gaming" }
     Connections {
         target: Settings
         function onReduceMotionChanged() { if (Settings.loaded) r.applyHypr() }
@@ -131,7 +131,7 @@ Singleton {
     function setBright(p) { bright = p; bTimer.restart() }
     Timer { id: bTimer; interval: 120; onTriggered: r.run(["brightnessctl", "-q", "set", Math.round(r.bright) + "%"]) }
     function toggleMic() { micMuted = !micMuted; run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", micMuted ? "1" : "0"]) }
-    function toggleCam() { camBlocked = !camBlocked; run(["pkexec", "/usr/lib/aether/aether-camera", camBlocked ? "off" : "on"]) }
+    function toggleCam() { camBlocked = !camBlocked; run(["pkexec", "/usr/lib/ralie/ralie-camera", camBlocked ? "off" : "on"]) }
     function killScreen() { run(["systemctl", "--user", "restart", "xdg-desktop-portal-hyprland"]) }
     function refresh() { qWifi.running = true; qBr.running = true; qPp.running = true; qMic.running = true; qCam.running = true }
     Process { id: qWifi; command: ["nmcli", "radio", "wifi"]; stdout: StdioCollector { onStreamFinished: r.wifi = text.trim() === "enabled" } }
@@ -153,12 +153,12 @@ Singleton {
         return out
     }
 
-    // ---- snapshot boot banner (written by aether-snapshot-notice.service)
-    FileView { path: "/run/aether-snapshot-boot"; printErrors: false; onLoaded: r.snapshotBoot = true }
+    // ---- snapshot boot banner (written by ralie-snapshot-notice.service)
+    FileView { path: "/run/ralie-snapshot-boot"; printErrors: false; onLoaded: r.snapshotBoot = true }
 
-    // ---- drag-snap preview zone, written by aether-snapd
+    // ---- drag-snap preview zone, written by ralie-snapd
     FileView {
-        path: Quickshell.env("XDG_RUNTIME_DIR") + "/aether/snapzone"
+        path: Quickshell.env("XDG_RUNTIME_DIR") + "/ralie/snapzone"
         watchChanges: true; printErrors: false
         onFileChanged: reload()
         onLoaded: r.snapZone = text().trim()

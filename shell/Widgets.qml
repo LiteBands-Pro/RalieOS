@@ -19,7 +19,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     mask: Region {}
     WlrLayershell.layer: WlrLayer.Bottom
-    WlrLayershell.namespace: "aether-widgets"
+    WlrLayershell.namespace: "ralie-widgets"
     SystemClock { id: clk; precision: SystemClock.Minutes }
     Column {
         Txt { variant: "clock"; color: Theme.onPhoto; text: Qt.formatDateTime(clk.date, "HH:mm") }

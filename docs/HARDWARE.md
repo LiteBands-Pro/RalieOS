@@ -11,8 +11,8 @@ Run `./scripts/hwcheck.sh` first, then confirm by hand:
 - [ ] HiDPI + fractional scaling 125/150/200 on laptop panel and an external monitor
 - [ ] Multi-monitor: hotplug, mirrored/extended (Settings > Hardware > Displays), unplug rescue
 - [ ] Brightness keys, lid close/open, suspend/resume, lock on resume
-- [ ] Battery: `aether-power battery` on unplug (check `powertop` idle watts), PPD profiles switch
+- [ ] Battery: `ralie-power battery` on unplug (check `powertop` idle watts), PPD profiles switch
 - [ ] NVIDIA (Turing+): Settings > Hardware > Install NVIDIA driver, reboot, Hyprland starts; hybrid laptop sanity
 - [ ] fwupd: `fwupdmgr get-updates`
-- [ ] Snapshot: update, break something, GRUB "Restore previous state", `aether-restore`
+- [ ] Snapshot: update, break something, GRUB "Restore previous state", `ralie-restore`
 - [ ] Idle measurements: RAM < 500 MB, boot < 15 s (SSD), idle CPU < 1%

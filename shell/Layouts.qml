@@ -1,7 +1,7 @@
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
-// "Aether Layouts": optional snap picker. Click a zone to snap the active window.
+// "Ralie Layouts": optional snap picker. Click a zone to snap the active window.
 PanelWindow {
     id: win
     screen: Sys.screen
@@ -14,7 +14,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "aether-layouts"
+    WlrLayershell.namespace: "ralie-layouts"
     property bool shown: false
     Component.onCompleted: shown = true
     readonly property var presets: [
@@ -50,7 +50,7 @@ PanelWindow {
                                 x: 4 + modelData.x * 120; y: 4 + modelData.y * 72; width: modelData.w * 120 - 4; height: modelData.h * 72 - 4
                                 radius: 4; color: za.containsMouse ? Theme.accent : Theme.overlay
                                 Behavior on color { ColorAnimation { duration: Motion.fast } }
-                                MouseArea { id: za; anchors.fill: parent; hoverEnabled: true; onClicked: { Sys.layouts = false; Sys.run(["aether-snap", String(modelData.c)]) } }
+                                MouseArea { id: za; anchors.fill: parent; hoverEnabled: true; onClicked: { Sys.layouts = false; Sys.run(["ralie-snap", String(modelData.c)]) } }
                             }
                         }
                     }

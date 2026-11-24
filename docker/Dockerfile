@@ -1,4 +1,4 @@
-# Build environment for the Aether OS ISO (archiso stays the ISO engine; this only supplies an Arch userland).
+# Build environment for the Ralie OS ISO (archiso stays the ISO engine; this only supplies an Arch userland).
 FROM archlinux:base-devel
 RUN sed -i 's/^#\?CheckSpace/#CheckSpace/' /etc/pacman.conf \
  && pacman-key --init && pacman-key --populate archlinux \

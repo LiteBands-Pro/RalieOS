@@ -15,7 +15,7 @@ PanelWindow {
     color: "transparent"; exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-    WlrLayershell.namespace: "aether-switcher"
+    WlrLayershell.namespace: "ralie-switcher"
     property var list: []
     readonly property int idx: list.length ? ((Sys.switchIdx % list.length) + list.length) % list.length : 0
     Component.onCompleted: {
@@ -28,7 +28,7 @@ PanelWindow {
     function commit() {
         var t = list[idx]; Sys.switcher = false
         if (!t) return
-        if (t.lastIpcObject.workspace && t.lastIpcObject.workspace.name === "special:minimized") Quickshell.execDetached(["aether-minimize", "restore", "0x" + t.address])
+        if (t.lastIpcObject.workspace && t.lastIpcObject.workspace.name === "special:minimized") Quickshell.execDetached(["ralie-minimize", "restore", "0x" + t.address])
         else Hyprland.dispatch("focuswindow address:0x" + t.address)
     }
     Item {

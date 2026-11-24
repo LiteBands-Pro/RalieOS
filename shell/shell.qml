@@ -1,7 +1,7 @@
 import Quickshell
 import Quickshell.Io
 import QtQuick
-// Aether Shell entry point: one process, every heavy surface lazy-loaded.
+// Ralie Shell entry point: one process, every heavy surface lazy-loaded.
 ShellRoot {
     Variants { model: Quickshell.screens; Wallpaper {} }
     Variants { model: Quickshell.screens; Bar {} }
@@ -22,7 +22,7 @@ ShellRoot {
     Lock {}
 
     // Apply GTK/Qt/Hyprland theme files when mode/accent change, and once at startup (settings loaded).
-    // One debounced trigger: loading settings changes the key AND flips `loaded`, which used to run aether-theme twice.
+    // One debounced trigger: loading settings changes the key AND flips `loaded`, which used to run ralie-theme twice.
     QtObject {
         id: themeApply
         readonly property string key: (Theme.dark ? "dark " : "light ") + (Settings.accent === "custom" ? Settings.accentHex : Settings.accent)
@@ -31,7 +31,7 @@ ShellRoot {
         onReadyChanged: debounce.restart()
         readonly property Timer debounce: Timer {
             interval: 150
-            onTriggered: if (Settings.loaded) Quickshell.execDetached(["aether-theme"].concat(themeApply.key.split(" ")))
+            onTriggered: if (Settings.loaded) Quickshell.execDetached(["ralie-theme"].concat(themeApply.key.split(" ")))
         }
     }
 

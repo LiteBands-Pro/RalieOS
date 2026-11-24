@@ -1,0 +1,6 @@
+[Unit]
+Description=Re-apply the Ralie OS boot menu names after grub.cfg is regenerated
+[Path]
+PathChanged=/boot/grub/grub.cfg
+[Install]
+WantedBy=multi-user.target

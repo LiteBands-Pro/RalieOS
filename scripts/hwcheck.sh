@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Phase 11: automated part of the real-hardware checklist. Run in a logged-in Aether session; prints OK/WARN/FAIL.
+# Phase 11: automated part of the real-hardware checklist. Run in a logged-in Ralie session; prints OK/WARN/FAIL.
 ok(){ printf '  [ OK ] %s\n' "$*"; }; warn(){ printf '  [WARN] %s\n' "$*"; }; bad(){ printf '  [FAIL] %s\n' "$*"; }
 chk(){ if eval "$2" >/dev/null 2>&1; then ok "$1"; else bad "$1"; fi; }
 chw(){ if eval "$2" >/dev/null 2>&1; then ok "$1"; else warn "$1 (hardware may be absent)"; fi; }
@@ -15,4 +15,4 @@ echo "== Printing";  chk "CUPS socket" "systemctl is-enabled cups.socket"; chw "
 echo "== Power";     chk "power-profiles-daemon" "powerprofilesctl get"; chw "battery present" "ls /sys/class/power_supply/BAT*"
 echo "== Memory";    chk "zram swap active" "zramctl | grep -q zram0"; chk "swappiness 180" "[ \"\$(sysctl -n vm.swappiness)\" = 180 ]"
 echo "== Snapshots"; chw "snapper config" "snapper -c root list"; chw "grub-btrfsd" "systemctl is-active grub-btrfsd"
-echo "== Windows";   chk "hyprbars loaded" "hyprctl plugin list | grep -qi hyprbars"; chk "placement daemon" "pgrep -f 'aether-placed daemon'"; chk "shell running" "pgrep -x quickshell || pgrep -x qs"
+echo "== Windows";   chk "hyprbars loaded" "hyprctl plugin list | grep -qi hyprbars"; chk "placement daemon" "pgrep -f 'ralie-placed daemon'"; chk "shell running" "pgrep -x quickshell || pgrep -x qs"

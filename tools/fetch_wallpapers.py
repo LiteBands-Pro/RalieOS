@@ -4,13 +4,13 @@ For every entry it asks the Commons API for license, author, size and SHA-1, REF
 public domain / CC0 or is smaller than 3840x2160, downloads, verifies the SHA-1 against the API, converts to an exact
 3840x2160 JPEG, pins a SHA-256 in wallpapers/wallpapers.lock, and (re)writes wallpapers/CREDITS.md from the live metadata.
 
-Network behaviour: Wikimedia-style User-Agent (override with AETHER_UA), retries with exponential backoff on
+Network behaviour: Wikimedia-style User-Agent (override with RALIE_UA), retries with exponential backoff on
 429/5xx/timeouts (honours Retry-After), and a fast-fail once the network is known to be down.
 
 Offline / rate-limit resilience: if fewer than 8 real photos could be obtained, every missing slug of list.tsv is filled with a
 DETERMINISTIC generated gradient (pure Python, no ImageMagick/Pillow needed, byte-identical on every run, CC0). Generated files
 are flagged in .meta/<slug>.json ("generated": true) and replaced by the real photo on the next online run.
-  --fallback auto|never|always   (env AETHER_WALLPAPER_FALLBACK, default auto)
+  --fallback auto|never|always   (env RALIE_WALLPAPER_FALLBACK, default auto)
         auto   = generate only when fewer than 8 real photos are available
         never  = old behaviour: exit 2 when fewer than 8 photos
         always = do not touch the network at all; generate every missing slug (same as --offline)
@@ -26,16 +26,16 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); WP = os.path
 API = "https://commons.wikimedia.org/w/api.php"
 OK_LICENSE = re.compile(r"^(public domain|pd([ -]|$)|cc0|cc 0|no restrictions|u\.?s\.? government work)", re.I)
 MIN_W, MIN_H, NEED = 3840, 2160, 8
-TRIES = int(os.environ.get("AETHER_HTTP_TRIES", "5"))
+TRIES = int(os.environ.get("RALIE_HTTP_TRIES", "5"))
 NET = {"down": False}
 
 
 def user_agent():
     """Wikimedia policy: <client>/<version> (<contact>) <library>/<version>."""
-    ua = os.environ.get("AETHER_UA", "").strip()
+    ua = os.environ.get("RALIE_UA", "").strip()
     if ua: return ua
-    url = os.environ.get("AETHER_URL", "https://aether-os.invalid")
-    return "AetherOS-wallpaper-fetch/1.1 (%s; build script; set AETHER_UA to add a contact e-mail) Python-urllib/%d.%d" % (url, sys.version_info[0], sys.version_info[1])
+    url = os.environ.get("RALIE_URL", "https://ralie-os.invalid")
+    return "RalieOS-wallpaper-fetch/1.1 (%s; build script; set RALIE_UA to add a contact e-mail) Python-urllib/%d.%d" % (url, sys.version_info[0], sys.version_info[1])
 UA = user_agent()
 
 
@@ -249,7 +249,7 @@ def generate_fallback(slug, cat, dst):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--mock"); ap.add_argument("--verify", action="store_true"); ap.add_argument("--offline", action="store_true")
-    ap.add_argument("--fallback", choices=("auto", "never", "always"), default=os.environ.get("AETHER_WALLPAPER_FALLBACK", "auto"))
+    ap.add_argument("--fallback", choices=("auto", "never", "always"), default=os.environ.get("RALIE_WALLPAPER_FALLBACK", "auto"))
     a = ap.parse_args()
     if a.fallback not in ("auto", "never", "always"): a.fallback = "auto"
     if a.offline: a.fallback = "always"
@@ -312,7 +312,7 @@ def main():
             if slug in real or any(r[0] == slug for r in manual_rows): continue
             dst = os.path.join(WP, slug + ".jpg"); meta_p = os.path.join(WP, ".meta", slug + ".json")
             generate_fallback(slug, cat, dst); lock[slug + ".jpg"] = sha(dst, "sha256")
-            m = {"title": "Generated fallback (%s)" % slug, "author": "Aether OS build (deterministic generator, tools/fetch_wallpapers.py)",
+            m = {"title": "Generated fallback (%s)" % slug, "author": "Ralie OS build (deterministic generator, tools/fetch_wallpapers.py)",
                  "license": "CC0-1.0 (generated)", "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
                  "source": "tools/fetch_wallpapers.py", "orig": "%dx%d" % (MIN_W, MIN_H), "category": cat, "generated": True}
             json.dump(m, open(meta_p, "w"), indent=1); generated[slug] = m

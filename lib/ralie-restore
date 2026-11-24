@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Booted into a snapshot from "Restore previous state"? `ralie-restore` makes it permanent:
+# the current @ is kept as @broken-<time>, the snapshot becomes the new @, then reboot.
+#   ralie-restore --check   : (boot service) drop /run/ralie-snapshot-boot when running from a snapshot
+set -euo pipefail
+sub=$(sed -n 's/.*rootflags=[^ ]*subvol=\([^, ]*\).*/\1/p' /proc/cmdline)
+case $sub in *snapshots*) in_snap=1 ;; *) in_snap=0 ;; esac
+if [ "${1:-}" = --check ]; then [ $in_snap = 1 ] && echo "$sub" > /run/ralie-snapshot-boot; exit 0; fi
+[ "$EUID" -eq 0 ] || exec pkexec "$0" "$@"
+[ $in_snap = 1 ] || { echo "Not running from a snapshot. Choose 'Restore previous state' in the boot menu first."; exit 1; }
+sub=${sub#/}
+dev=$(findmnt -no SOURCE /.snapshots | sed 's/\[.*\]//')
+mnt=$(mktemp -d); trap 'umount "$mnt" 2>/dev/null; rmdir "$mnt" 2>/dev/null' EXIT
+mount -o subvolid=5 "$dev" "$mnt"
+[ -d "$mnt/$sub" ] || { echo "snapshot subvolume not found: $sub"; exit 1; }
+ts=$(date +%Y%m%d-%H%M%S)
+btrfs subvolume snapshot "$mnt/$sub" "$mnt/@new" >/dev/null   # build the replacement first: a failure here leaves @ untouched
+mv "$mnt/@" "$mnt/@broken-$ts"
+mv "$mnt/@new" "$mnt/@" || { mv "$mnt/@broken-$ts" "$mnt/@"; echo "swap failed: original @ restored"; exit 1; }
+ls -d "$mnt"/@broken-* 2>/dev/null | head -n -2 | xargs -r -n1 btrfs subvolume delete   # keep the 2 newest
+echo "Restored. Rebooting..."; sync; systemctl reboot

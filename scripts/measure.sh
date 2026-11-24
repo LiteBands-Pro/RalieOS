@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run inside the booted Aether session (after ~60 s idle). Prints PASS/FAIL against the targets.
+# Run inside the booted Ralie session (after ~60 s idle). Prints PASS/FAIL against the targets.
 ram=$(free -m | awk '/Mem:/{print $3}')
 boot=$(systemd-analyze | awk -F' = ' '/Startup finished/{print $2}' | sed 's/s$//' | awk '{print $1}')
 cpu=$(top -bn2 -d5 | awk '/^%Cpu/{v=100-$8} END{print v}')

@@ -1,7 +1,7 @@
 # Wallpapers
 
-Two project wallpapers are committed in `bundled/` (`aether-brand.jpg` = default, `aether-waves.jpg`). They are copied here by the fetcher on every run, installed to
-`/usr/share/backgrounds/aether/`, and `default.jpg` points at `aether-brand` (greeter, lock screen, desktop, live session). They are the offline fallback:
+Two project wallpapers are committed in `bundled/` (`ralie-brand.jpg` = default, `ralie-waves.jpg`). They are copied here by the fetcher on every run, installed to
+`/usr/share/backgrounds/ralie/`, and `default.jpg` points at `ralie-brand` (greeter, lock screen, desktop, live session). They are the offline fallback:
 with them present the build never generates gradient placeholders. To change the default, reorder the lines of `bundled/bundled.tsv`.
 At runtime `shell/Wallpaper.qml` falls back to `default.jpg` if the chosen file is missing or unreadable, and to a solid theme color if even that fails.
 
@@ -19,8 +19,8 @@ Use the slug names from `list.tsv` (e.g. `glacier-sunset.jpg`, `aurora-atmospher
     slug<TAB>title<TAB>author<TAB>license<TAB>source-url
 
 Then run `tools/fetch-wallpapers.sh` again: it writes CREDITS.md and `DEFAULT` (the first available photo in list order, used for the
-greeter, lock screen and live session as `/usr/share/backgrounds/aether/default.jpg`).
-Set `AETHER_UA="YourName (you@example.org)"` so Wikimedia can identify the downloader.
+greeter, lock screen and live session as `/usr/share/backgrounds/ralie/default.jpg`).
+Set `RALIE_UA="YourName (you@example.org)"` so Wikimedia can identify the downloader.
 
 ## Offline builds
-`scripts/build.sh` never aborts because of the network: when fewer than 8 real photos can be fetched, `tools/fetch_wallpapers.py` generates a deterministic set of gradient wallpapers (CC0, flagged `generated` in `.meta/` and in `CREDITS.md`) for every missing slug of `list.tsv`. The next online run replaces them with the real photos. `AETHER_WALLPAPER_FALLBACK=never` restores the strict behaviour; `bash tools/fetch-wallpapers.sh --offline` generates without touching the network.
+`scripts/build.sh` never aborts because of the network: when fewer than 8 real photos can be fetched, `tools/fetch_wallpapers.py` generates a deterministic set of gradient wallpapers (CC0, flagged `generated` in `.meta/` and in `CREDITS.md`) for every missing slug of `list.tsv`. The next online run replaces them with the real photos. `RALIE_WALLPAPER_FALLBACK=never` restores the strict behaviour; `bash tools/fetch-wallpapers.sh --offline` generates without touching the network.

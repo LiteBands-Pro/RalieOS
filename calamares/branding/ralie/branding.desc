@@ -1,0 +1,34 @@
+---
+# Ralie OS - Light as air
+componentName: ralie
+welcomeStyleCalamares: true
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 1000px,680px
+windowPlacement: center
+sidebar: qml,top
+navigation: widget
+strings:
+    productName:         Ralie OS
+    shortProductName:    Ralie
+    version:             2026
+    shortVersion:        2026
+    versionedName:       Ralie OS 2026
+    shortVersionedName:  Ralie 2026
+    bootloaderEntryName: Ralie OS
+    productUrl:          @RALIE_URL@
+    supportUrl:          @RALIE_URL@/support
+    knownIssuesUrl:      @RALIE_URL@/issues
+    releaseNotesUrl:     @RALIE_URL@/notes
+    donateUrl:           @RALIE_URL@
+images:
+    productLogo:         "logo.png"
+    productIcon:         "logo.png"
+    productWelcome:      "welcome.png"
+slideshow:               "show.qml"
+slideshowAPI: 2
+style:
+    SidebarBackground:        "#1D2036"
+    SidebarText:              "#EEF0F7"
+    SidebarTextCurrent:       "#14162A"
+    SidebarBackgroundCurrent: "#6FBEE9"

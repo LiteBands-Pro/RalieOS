@@ -62,7 +62,7 @@ def check(path, comps):
     return errs
 
 def main():
-    dirs = sys.argv[1:] or ["shell", "greeter", os.path.join("calamares", "branding", "aether")]
+    dirs = sys.argv[1:] or ["shell", "greeter", os.path.join("calamares", "branding", "ralie")]
     bad = 0; n = 0
     for d in dirs:
         d = os.path.join(ROOT, d); comps = {f[:-4] for f in os.listdir(d) if f.endswith(".qml")} | {f[:-4] for f in os.listdir(os.path.join(ROOT, "shell")) if f.endswith(".qml")}

@@ -11,12 +11,12 @@ Scope {
     SystemClock { id: clk; precision: SystemClock.Minutes }
     PamContext {
         id: pw
-        config: "aether-lock"
+        config: "ralie-lock"
         onCompleted: r => { if (!Sys.locked) return; if (r === PamResult.Success) s.done(); else { s.msg = "Wrong password. Try again."; pw.start() } }
     }
     PamContext {
         id: fp
-        config: "aether-lock-fp"
+        config: "ralie-lock-fp"
         onCompleted: r => { if (r === PamResult.Success) s.done(); else if (Sys.locked && ++s.fpTries < 3) fp.start() }
     }
     WlSessionLock {
@@ -46,7 +46,7 @@ Scope {
                     border.color: Theme.glassLine
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: parent.height * 0.22
-                    Image { anchors.centerIn: parent; width: 40; height: 40; sourceSize: Qt.size(96, 96); source: "file:///usr/share/aether/brand/aether-mark-128.png" }
+                    Image { anchors.centerIn: parent; width: 40; height: 40; sourceSize: Qt.size(96, 96); source: "file:///usr/share/ralie/brand/ralie-mark-128.png" }
                 }
                 Txt { id: tm; anchors.horizontalCenter: parent.horizontalCenter; anchors.top: avatar.bottom; anchors.topMargin: 16; variant: "clock"; color: Theme.onPhoto; text: Qt.formatDateTime(clk.date, "HH:mm") }
                 Txt { anchors.horizontalCenter: parent.horizontalCenter; anchors.top: tm.bottom; variant: "title"; font.weight: Font.Normal; color: Theme.onPhotoDim; text: Qt.formatDateTime(clk.date, "dddd, d MMMM") }

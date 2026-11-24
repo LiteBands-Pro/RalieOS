@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# TLP-style battery tuning that coexists with power-profiles-daemon (PPD owns CPU/platform profile).
+#   ralie-power battery|ac|auto      (udev calls it on AC changes; ralie-power.service calls `auto` at boot)
+# RALIE_PS_DIR / RALIE_DRY_RUN exist for tests/test-power.sh.
+mode=${1:-auto}
+ps=${RALIE_PS_DIR:-/sys/class/power_supply}
+detect_mode() {
+  # Only Mains supplies count (USB/USB_C/Battery "online" or absent must not flip the mode).
+  # battery mode only when at least one Mains supply exists AND none is online; no Mains (desktop) or any online => ac.
+  local d t any=0 online=0
+  for d in "$ps"/*; do
+    [ -r "$d/type" ] || continue
+    read -r t < "$d/type"
+    [ "$t" = Mains ] || continue
+    any=1
+    [ -r "$d/online" ] && [ "$(cat "$d/online")" = 1 ] && online=1
+  done
+  [ "$any" = 1 ] && [ "$online" = 0 ] && echo battery || echo ac
+}
+[ "$mode" = auto ] && mode=$(detect_mode)
+case $mode in battery|ac) ;; *) echo "usage: $0 battery|ac|auto" >&2; exit 2 ;; esac
+if [ -n "${RALIE_DRY_RUN:-}" ]; then echo "$mode"; exit 0; fi
+w() { [ -w "$2" ] && echo "$1" > "$2" 2>/dev/null; }
+if [ "$mode" = battery ]; then pci=auto; sata=med_power_with_dipm; snd=1; wifi=on; wb=6000; else pci=on; sata=max_performance; snd=0; wifi=off; wb=1500; fi
+for f in /sys/bus/pci/devices/*/power/control; do w $pci "$f"; done
+for f in /sys/class/scsi_host/host*/link_power_management_policy; do w $sata "$f"; done
+w $snd /sys/module/snd_hda_intel/parameters/power_save
+w $snd /sys/module/snd_hda_intel/parameters/power_save_controller 2>/dev/null
+for n in /sys/class/net/*/wireless; do [ -d "$n" ] && iw dev "$(basename "$(dirname "$n")")" set power_save $wifi 2>/dev/null; done
+sysctl -qw vm.dirty_writeback_centisecs=$wb

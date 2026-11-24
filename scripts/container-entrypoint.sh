@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs INSIDE the build container. /src = your tree (read-only), /cache = persistent volume, /out = where the ISO lands.
 set -euo pipefail
-W=/work/aether-os
+W=/work/ralie-os
 rm -rf "$W"; mkdir -p "$W" /cache/build /out
 # copy to the container's own filesystem: keeps permissions, symlinks and chown working even if /src is NTFS/macOS/virtiofs
 tar -C /src --exclude=./build --exclude=./out --exclude=./.git -cf - . | tar -C "$W" -xf -
@@ -27,4 +27,4 @@ mountpoint -q /run/systemd/nspawn || mount -t tmpfs -o mode=755 tmpfs /run/syste
 ./scripts/build.sh
 cp -v out/*.iso /out/
 ( cd /out && sha256sum ./*.iso > SHA256SUMS )
-echo "ISO + SHA256SUMS in /out. The repo signing key stays in the cache volume (aether-cache)."
+echo "ISO + SHA256SUMS in /out. The repo signing key stays in the cache volume (ralie-cache)."

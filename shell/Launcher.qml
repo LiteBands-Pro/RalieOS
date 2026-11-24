@@ -17,7 +17,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-    WlrLayershell.namespace: "aether-launcher"
+    WlrLayershell.namespace: "ralie-launcher"
     property bool shown: false
     property var clip: []
     property var results: S.query(input.text, DesktopEntries.applications.values, ToplevelManager.toplevels.values, clip)

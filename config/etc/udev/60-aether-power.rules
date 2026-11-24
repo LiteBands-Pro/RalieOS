@@ -1,2 +1,0 @@
-# Only Mains adapters trigger a re-evaluation; `auto` decides from all Mains supplies (USB/Battery events are ignored).
-SUBSYSTEM=="power_supply", ATTR{type}=="Mains", ACTION=="change|add", RUN+="/usr/lib/aether/aether-power auto"

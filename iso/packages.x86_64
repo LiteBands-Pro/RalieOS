@@ -54,8 +54,8 @@ perf
 python
 python-yaml
 python-jsonschema
-aether-keyring
-aether-desktop
-aether-hyprbars
+ralie-keyring
+ralie-desktop
+ralie-hyprbars
 calamares
 brave-bin

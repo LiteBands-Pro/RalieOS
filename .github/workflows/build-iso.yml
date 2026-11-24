@@ -1,9 +1,16 @@
 name: build-iso
 on:
+  push:
+    tags: ["v*"]                     # git tag v0.1.0 && git push origin v0.1.0  ->  build + GitHub Release
   workflow_dispatch:
     inputs:
+      release: { description: "Publish a GitHub Release with the ISO", type: boolean, default: false }
+      tag: { description: "Release tag (empty = v<today>)", required: false }
+      prerelease: { description: "Mark the release as a pre-release", type: boolean, default: true }
       calamares_commit: { description: "Override the AUR calamares commit (40 hex). Empty = the one pinned in pkg/pin.env", required: false }
-      aether_url: { description: "Public URL for os-release/branding", required: false }
+      ralie_url: { description: "Public URL for os-release/branding", required: false }
+permissions:
+  contents: write                    # create the release and upload assets
 jobs:
   iso:
     runs-on: ubuntu-latest
@@ -19,18 +26,49 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: sources
-          key: aether-sources-${{ github.run_id }}
-          restore-keys: aether-sources-
+          key: ralie-sources-${{ github.run_id }}
+          restore-keys: ralie-sources-
       - name: Build (Arch container, archiso)
         env:
           CALAMARES_AUR_COMMIT: ${{ inputs.calamares_commit }}
-          AETHER_URL: ${{ inputs.aether_url }}
+          RALIE_URL: ${{ inputs.ralie_url }}
         run: ./scripts/build-container.sh
       - name: Save source cache (even when the build fails later)
         if: always()
         uses: actions/cache/save@v4
         with:
           path: sources
-          key: aether-sources-${{ github.run_id }}
-      - uses: actions/upload-artifact@v4
-        with: { name: aether-os-iso, path: "out/*" }
+          key: ralie-sources-${{ github.run_id }}
+      - uses: actions/upload-artifact@v4          # always keep the ISO as a workflow artifact (90 days), release or not
+        with: { name: ralie-os-iso, path: "out/*.iso" }
+
+      - name: Decide the release tag
+        id: rel
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release
+        run: |
+          TAG=${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+          [ -n "$TAG" ] || TAG="v$(date +%Y.%m.%d)"
+          PRE=""
+          [ "${{ inputs.prerelease }}" = "true" ] && PRE="--prerelease"
+          case "$TAG" in *-*) PRE="--prerelease" ;; esac     # v0.1.0-beta -> pre-release
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"; echo "pre=$PRE" >> "$GITHUB_OUTPUT"
+      - name: Prepare release files (checksums, split if over 2 GiB)
+        if: steps.rel.outcome == 'success'
+        env: { RELEASE_TAG: "${{ steps.rel.outputs.tag }}" }
+        run: ./scripts/release-assets.sh out
+      - name: Publish GitHub Release
+        if: steps.rel.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.rel.outputs.tag }}
+          PRE: ${{ steps.rel.outputs.pre }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/release/* --clobber
+            gh release edit "$TAG" --notes-file out/release-notes.md
+          else
+            # shellcheck disable=SC2086
+            gh release create "$TAG" out/release/* --target "$GITHUB_SHA" --title "Ralie OS $TAG" --notes-file out/release-notes.md $PRE
+          fi
+          echo "### Released $TAG" >> "$GITHUB_STEP_SUMMARY"
+          gh release view "$TAG" --json url --jq .url >> "$GITHUB_STEP_SUMMARY"

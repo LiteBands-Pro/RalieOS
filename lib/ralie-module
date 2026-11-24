@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# ralie-module install|remove <clipboard|recorder|store|themer>   (optional modules, off by default)
+set -euo pipefail
+[ "$EUID" -eq 0 ] || exec pkexec "$0" "$@"
+# -Syu: refresh the DB against the pinned snapshot AND upgrade (a bare -Sy risks a partial upgrade)
+act=${1:?install|remove}; m=${2:?module}
+declare -A P=([clipboard]="cliphist" [recorder]="wf-recorder slurp" [themer]="python")
+case "$act $m" in
+  "install clipboard"|"install recorder"|"install themer") pacman -Syu --needed --noconfirm ${P[$m]} ;;
+  "remove clipboard"|"remove recorder") pacman -Rns --noconfirm ${P[$m]} ;;
+  "remove themer") echo "Theme customizer disabled (python stays: other packages need it)." ;;
+  "install store") flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+                   flatpak install -y flathub io.github.kolunmi.Bazaar ;;
+  "remove store") flatpak uninstall -y io.github.kolunmi.Bazaar ;;
+  *) echo "unknown: $act $m" >&2; exit 2 ;;
+esac
+echo "done: $act $m"

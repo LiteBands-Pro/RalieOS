@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Generate themes, icons, logo, sounds and QML palette from design/tokens.json.
 Usage: build-assets.py [OUT]                    full build
-       build-assets.py --variant MODE HEX OUT   one custom-accent theme (used by aether-theme)"""
+       build-assets.py --variant MODE HEX OUT   one custom-accent theme (used by ralie-theme)"""
 import json, math, os, struct, sys, wave, zlib
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TOK = os.environ.get("AETHER_TOKENS", os.path.join(ROOT, "design", "tokens.json"))
+TOK = os.environ.get("RALIE_TOKENS", os.path.join(ROOT, "design", "tokens.json"))
 T = json.load(open(TOK)); PAL, ACC = T["palettes"], T["accents"]
 
 def rgb(h): return [int(h[i:i+2], 16) for i in (1, 3, 5)]
@@ -51,9 +51,9 @@ def hypr(p, a):
             "        bar_text_font = %s\n        bar_text_size = 11\n        bar_text_align = left\n"
             "        bar_padding = 12\n        bar_button_padding = 8\n        bar_precedence_over_border = true\n"
             "        bar_part_of_window = true\n        on_double_click = hyprctl dispatch fullscreen 1\n"
-            "        hyprbars-button = rgb(%s), 24, \u2715, aether-close, rgb(%s)\n"
+            "        hyprbars-button = rgb(%s), 24, \u2715, ralie-close, rgb(%s)\n"
             "        hyprbars-button = rgb(%s), 24, \u25a1, hyprctl dispatch fullscreen 1, rgb(%s)\n"
-            "        hyprbars-button = rgb(%s), 24, \u2013, aether-minimize min, rgb(%s)\n"
+            "        hyprbars-button = rgb(%s), 24, \u2013, ralie-minimize min, rgb(%s)\n"
             "    }\n}\n") % (h(a["hex"]), h(p["border"]), h(p["bg"]), h(p["surface"]), h(p["text"]), T["font"],
                               h(p["danger"]), h(p["bg"]), h(p["raised"]), h(p["text"]), h(p["raised"]), h(p["text"]))
 def variant(out, mode, name, hexv):
@@ -113,14 +113,14 @@ def logos(out):
     """Brand mark/lockup come from design/brand (supplied logo, keyed to transparent)."""
     B = os.path.join(ROOT, "design", "brand"); rd = lambda n: open(os.path.join(B, n), "rb").read()
     for sz in (512, 256, 128, 64, 48):
-        put(out, "logo/aether-mark-%d.png" % sz, rd("aether-mark-%d.png" % sz))
-        put(out, "icons/hicolor/%dx%d/apps/aether-logo.png" % (sz, sz), rd("aether-mark-%d.png" % sz))
-    put(out, "logo/aether-lockup.png", rd("aether-lockup.png"))
-    put(out, "plymouth/logo.png", rd("aether-mark-256.png"))
-    put(out, "plymouth/lockup.png", rd("aether-lockup.png"))
+        put(out, "logo/ralie-mark-%d.png" % sz, rd("ralie-mark-%d.png" % sz))
+        put(out, "icons/hicolor/%dx%d/apps/ralie-logo.png" % (sz, sz), rd("ralie-mark-%d.png" % sz))
+    put(out, "logo/ralie-lockup.png", rd("ralie-lockup.png"))
+    put(out, "plymouth/logo.png", rd("ralie-mark-256.png"))
+    put(out, "plymouth/lockup.png", rd("ralie-lockup.png"))
     put(out, "plymouth/bar.png", solid(8, 8, rgb(PAL["dark"]["text"]))); put(out, "plymouth/bar-accent.png", solid(8, 8, rgb(ACC["blue"])))
     grub_select(out, rgb(PAL["dark"]["overlay"]))
-    put(out, "grub/logo.png", rd("aether-mark-64.png"))
+    put(out, "grub/logo.png", rd("ralie-mark-64.png"))
     put(out, "syslinux/splash.png", solid(640, 480, rgb(PAL["dark"]["bg"])))    # BIOS live menu: flat navy, replaces archiso's Arch logo
 
 def tone(out, name, notes, vol=0.35, sr=44100):
@@ -131,17 +131,17 @@ def tone(out, name, notes, vol=0.35, sr=44100):
             t = i/sr; env = min(1, i/(0.01*sr)) * math.exp(-4*t/d)
             v = math.sin(2*math.pi*f*t) + 0.25*math.sin(4*math.pi*f*t)
             fr += struct.pack("<h", int(max(-1, min(1, v*env*vol))*32767))
-    p = os.path.join(out, "sounds/aether/stereo/%s.wav" % name); os.makedirs(os.path.dirname(p), exist_ok=True)
+    p = os.path.join(out, "sounds/ralie/stereo/%s.wav" % name); os.makedirs(os.path.dirname(p), exist_ok=True)
     with wave.open(p, "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(bytes(fr))
 def sounds(out):
     tone(out, "boot", [(523.25, .28), (783.99, .5)]); tone(out, "notify", [(1318.5, .3)], .28)
     tone(out, "unlock", [(783.99, .1), (1046.5, .22)]); tone(out, "lock", [(1046.5, .1), (783.99, .22)])
-    put(out, "sounds/aether/index.theme", "[Sound Theme]\nName=Aether\nComment=Aether OS sounds\nDirectories=stereo\n\n[stereo]\nOutputProfile=stereo\n")
+    put(out, "sounds/ralie/index.theme", "[Sound Theme]\nName=Ralie\nComment=Ralie OS sounds\nDirectories=stereo\n\n[stereo]\nOutputProfile=stereo\n")
 
 def foot_ini(mode):
-    """[main] + [colors-dark] / [colors-light]: foot 1.25+ prints one 'deprecated: [colors]' warning per key for the old [colors] section. Foot picks the section from the desktop color-scheme, which aether-theme sets together with this file. No cursor.color (older foot rejects it)."""
+    """[main] + [colors-dark] / [colors-light]: foot 1.25+ prints one 'deprecated: [colors]' warning per key for the old [colors] section. Foot picks the section from the desktop color-scheme, which ralie-theme sets together with this file. No cursor.color (older foot rejects it)."""
     a, p = T["ansi"][mode], PAL[mode]
-    s = "[main]\nfont=%s:size=11\npad=12x12\nshell=bash --rcfile /usr/share/aether/bashrc\n\n[colors-%s]\nforeground=%s\nbackground=%s\n" % (T["mono"], mode, p["text"][1:], p["bg"][1:])
+    s = "[main]\nfont=%s:size=11\npad=12x12\nshell=bash --rcfile /usr/share/ralie/bashrc\n\n[colors-%s]\nforeground=%s\nbackground=%s\n" % (T["mono"], mode, p["text"][1:], p["bg"][1:])
     s += "".join("regular%d=%s\n" % (i, a[i]) for i in range(8)) + "".join("bright%d=%s\n" % (i, a[i+8]) for i in range(8))
     return s
 def foot(out): put(out, "foot/foot.ini", foot_ini("dark"))

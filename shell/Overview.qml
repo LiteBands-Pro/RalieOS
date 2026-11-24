@@ -16,7 +16,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-    WlrLayershell.namespace: "aether-overview"
+    WlrLayershell.namespace: "ralie-overview"
     property bool shown: false
     readonly property var wsList: {
         var m = 1, ws = Hyprland.workspaces.values
@@ -130,7 +130,7 @@ PanelWindow {
             Txt { text: "Minimized"; color: Theme.onPhotoDim; anchors.verticalCenter: parent.verticalCenter }
             Repeater {
                 model: win.minimized
-                Btn { required property var modelData; text: modelData.title; icon: "history"; onClicked: { Quickshell.execDetached(["aether-minimize", "restore", "0x" + modelData.address]); Sys.overview = false } }
+                Btn { required property var modelData; text: modelData.title; icon: "history"; onClicked: { Quickshell.execDetached(["ralie-minimize", "restore", "0x" + modelData.address]); Sys.overview = false } }
             }
         }
     }

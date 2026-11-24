@@ -21,7 +21,7 @@ PanelWindow {
     exclusiveZone: Settings.dockAutohide ? 0 : Theme.dockZone
     color: "transparent"
     mask: Region { item: win.shown ? box : strip }
-    WlrLayershell.namespace: "aether-dock"
+    WlrLayershell.namespace: "ralie-dock"
     Component.onCompleted: Hyprland.refreshToplevels()
 
     readonly property var pins: Settings.pinned.split(",").filter(x => x)
@@ -86,8 +86,8 @@ PanelWindow {
                     function click() {
                         if (!wins.length) { if (modelData.entry) modelData.entry.execute(); return }
                         var t = wins[0]
-                        if (anyMin) Quickshell.execDetached(["aether-minimize", "restore", "0x" + t.address])
-                        else if (active) Quickshell.execDetached(["aether-minimize", "min", "0x" + t.address])
+                        if (anyMin) Quickshell.execDetached(["ralie-minimize", "restore", "0x" + t.address])
+                        else if (active) Quickshell.execDetached(["ralie-minimize", "min", "0x" + t.address])
                         else Hyprland.dispatch("focuswindow address:0x" + t.address)
                     }
                     Rectangle {
@@ -225,7 +225,7 @@ PanelWindow {
                                         flat: true
                                         text: modelData.title
                                         icon: win.isMin(modelData) ? "history" : "layout"
-                                        onClicked: { menu.visible = false; if (win.isMin(modelData)) Quickshell.execDetached(["aether-minimize", "restore", "0x" + modelData.address]); else Hyprland.dispatch("focuswindow address:0x" + modelData.address) }
+                                        onClicked: { menu.visible = false; if (win.isMin(modelData)) Quickshell.execDetached(["ralie-minimize", "restore", "0x" + modelData.address]); else Hyprland.dispatch("focuswindow address:0x" + modelData.address) }
                                     }
                                 }
                                 Rectangle { visible: cell.wins.length > 0; width: parent.width; height: 1; color: Theme.border }

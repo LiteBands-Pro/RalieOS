@@ -2,14 +2,14 @@
 # shellcheck disable=SC2054  # commas are QEMU option syntax, not array separators
 # Boot the ISO in QEMU (virtio-gpu + 3D for Hyprland).
 #   usage: test-qemu.sh [uefi|bios] [path.iso | none]      ("none" boots the installed disk only)
-#   env:   AETHER_DISK=<path>  virtual disk (default: ./aether-disk.qcow2, 30 GB, created on first run)
-#          AETHER_NOGL=1       no OpenGL: -vga virtio -display gtk (use if GL/DMABUF errors or corruption appear)
+#   env:   RALIE_DISK=<path>  virtual disk (default: ./ralie-disk.qcow2, 30 GB, created on first run)
+#          RALIE_NOGL=1       no OpenGL: -vga virtio -display gtk (use if GL/DMABUF errors or corruption appear)
 # The virtual disk is REQUIRED for real testing: without it the live system only has the ~1 GB RAM cowspace overlay and package/Flatpak installs
-# fail with "Not enough disk space", and there is nothing to install Aether OS onto.
+# fail with "Not enough disk space", and there is nothing to install Ralie OS onto.
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
-mode=${1:-uefi}; iso=${2:-$(ls -t "$here"/out/aether-*.iso 2>/dev/null | head -1 || true)}
-disk=${AETHER_DISK:-$here/aether-disk.qcow2}
+mode=${1:-uefi}; iso=${2:-$(ls -t "$here"/out/ralie-*.iso 2>/dev/null | head -1 || true)}
+disk=${RALIE_DISK:-$here/ralie-disk.qcow2}
 command -v qemu-system-x86_64 >/dev/null || { echo "qemu-system-x86_64 not found (Fedora: dnf install qemu-system-x86 qemu-img edk2-ovmf; Arch: pacman -S qemu-full edk2-ovmf)" >&2; exit 1; }
 
 [ -f "$disk" ] || { echo "==> creating 30 GB dynamic disk $disk"; qemu-img create -f qcow2 "$disk" 30G; }
@@ -19,8 +19,8 @@ if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then accel=(-enable-kvm -cpu host); else
   echo "==> /dev/kvm not usable: falling back to software emulation (slow). Fix: add yourself to the kvm group, enable virtualization in the BIOS." >&2
   accel=(-accel tcg,thread=multi -cpu qemu64); fi
 
-# display: virtio-gpu with GL on Linux hosts; AETHER_NOGL=1 for a plain virtio VGA
-if [ "${AETHER_NOGL:-0}" = 1 ]; then gpu=(-vga virtio -display gtk); else gpu=(-device virtio-vga-gl -display gtk,gl=on); fi
+# display: virtio-gpu with GL on Linux hosts; RALIE_NOGL=1 for a plain virtio VGA
+if [ "${RALIE_NOGL:-0}" = 1 ]; then gpu=(-vga virtio -display gtk); else gpu=(-device virtio-vga-gl -display gtk,gl=on); fi
 
 audio=(-audiodev none,id=a)
 [ -S "${XDG_RUNTIME_DIR:-/nonexistent}/pipewire-0" ] && audio=(-audiodev pipewire,id=a)

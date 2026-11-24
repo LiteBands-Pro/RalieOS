@@ -3,10 +3,10 @@ import Quickshell.Io
 import QtQuick
 import Qt.labs.folderlistmodel
 import "palette.js" as P
-// Aether Settings: Appearance (with a photo wallpaper picker), Windows, Alerts & privacy, Modules, Hardware.
+// Ralie Settings: Appearance (with a photo wallpaper picker), Windows, Alerts & privacy, Modules, Hardware.
 FloatingWindow {
     id: win
-    title: "Aether Settings"
+    title: "Ralie Settings"
     visible: true
     color: Theme.bg
     // fits any logical screen size (1280x800, 1920x1080, or 4K at scale 2): never larger than the free area
@@ -37,7 +37,7 @@ FloatingWindow {
             x: 20
             y: 24
             spacing: 10
-            Image { width: 28; height: 28; sourceSize: Qt.size(64, 64); source: "file:///usr/share/aether/brand/aether-mark-64.png" }
+            Image { width: 28; height: 28; sourceSize: Qt.size(64, 64); source: "file:///usr/share/ralie/brand/ralie-mark-64.png" }
             Txt { variant: "title"; text: "Settings"; anchors.verticalCenter: parent.verticalCenter }
         }
         Column {
@@ -137,7 +137,7 @@ FloatingWindow {
                     Repeater {
                         model: FolderListModel {
                             id: photos
-                            folder: "file:///usr/share/backgrounds/aether"
+                            folder: "file:///usr/share/backgrounds/ralie"
                             nameFilters: ["*.jpg", "*.jpeg", "*.png"]
                             showDirs: false
                             sortField: FolderListModel.Name
@@ -174,7 +174,7 @@ FloatingWindow {
                     }
                 }
                 Txt { visible: photos.count === 0; width: parent.width; variant: "caption"; color: Theme.dim; wrapMode: Text.Wrap; elide: Text.ElideNone
-                    text: "No wallpapers installed. See /usr/share/backgrounds/aether (build with tools/fetch-wallpapers.sh)." }
+                    text: "No wallpapers installed. See /usr/share/backgrounds/ralie (build with tools/fetch-wallpapers.sh)." }
                 SetRow { label: "Dim in dark mode"; sub: "Keeps the dock and text readable on bright photos"; sep: false
                     Toggle { checked: Settings.wallpaperDim; onToggled: v => Settings.wallpaperDim = v } }
             }
@@ -211,7 +211,7 @@ FloatingWindow {
                 SetRow { label: "Focus"; sep: false
                     Seg { options: [{ v: "click", t: "Click" }, { v: "follow", t: "Follows mouse" }]; value: Settings.focusMode; onPick: v => Settings.focusMode = v } }
             }
-            Btn { text: "Open Aether Layouts"; icon: "layout"; onClicked: { Sys.settings = false; Sys.layouts = true } }
+            Btn { text: "Open Ralie Layouts"; icon: "layout"; onClicked: { Sys.settings = false; Sys.layouts = true } }
         }
 
         // ===== Alerts & privacy
@@ -262,8 +262,8 @@ FloatingWindow {
                         required property var modelData
                         label: modelData.t
                         sub: modelData.d
-                        Btn { height: 34; text: "Install"; onClicked: { win.term(["pkexec", "/usr/lib/aether/aether-module", "install", String(modelData.id)]); if (modelData.id === "themer") Settings.themer = true } }
-                        Btn { height: 34; text: "Remove"; onClicked: { win.term(["pkexec", "/usr/lib/aether/aether-module", "remove", String(modelData.id)]); if (modelData.id === "themer") Settings.themer = false } }
+                        Btn { height: 34; text: "Install"; onClicked: { win.term(["pkexec", "/usr/lib/ralie/ralie-module", "install", String(modelData.id)]); if (modelData.id === "themer") Settings.themer = true } }
+                        Btn { height: 34; text: "Remove"; onClicked: { win.term(["pkexec", "/usr/lib/ralie/ralie-module", "remove", String(modelData.id)]); if (modelData.id === "themer") Settings.themer = false } }
                     }
                 }
                 SetRow { label: "Desktop widgets"; sub: "Clock on the wallpaper"; sep: false
@@ -282,14 +282,14 @@ FloatingWindow {
             Card {
                 width: parent.width
                 SetRow { visible: win.nvidia; label: "NVIDIA driver"; sub: "Open kernel modules (Turing and newer)"
-                    Btn { height: 34; primary: true; text: "Install"; onClicked: win.term(["/usr/lib/aether/aether-nvidia"]) } }
+                    Btn { height: 34; primary: true; text: "Install"; onClicked: win.term(["/usr/lib/ralie/ralie-nvidia"]) } }
                 SetRow { label: "Network connections"; Btn { height: 34; text: "Open"; onClicked: win.run(["nm-connection-editor"]) } }
                 SetRow { label: "Displays & scaling"; Btn { height: 34; text: "Open"; onClicked: win.run(["nwg-displays"]) } }
                 SetRow { label: "Sound devices"; Btn { height: 34; text: "Open"; onClicked: win.run(["pavucontrol"]) } }
                 SetRow { label: "Printers"; Btn { height: 34; text: "Open"; onClicked: win.run(["system-config-printer"]) } }
                 SetRow { label: "Fingerprint"; sub: "Enroll a finger for the lock screen"; Btn { height: 34; text: "Enroll"; onClicked: win.term(["fprintd-enroll"]) } }
                 SetRow { label: "Firmware updates"; Btn { height: 34; text: "Check"; onClicked: win.term(["sh", "-c", "fwupdmgr refresh; fwupdmgr update"]) } }
-                SetRow { label: "System update"; sub: "Takes a snapshot first"; sep: false; Btn { height: 34; text: "Update"; onClicked: win.term(["/usr/lib/aether/aether-update"]) } }
+                SetRow { label: "System update"; sub: "Takes a snapshot first"; sep: false; Btn { height: 34; text: "Update"; onClicked: win.term(["/usr/lib/ralie/ralie-update"]) } }
             }
         }
     }

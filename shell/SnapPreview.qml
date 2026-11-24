@@ -1,7 +1,7 @@
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
-// Drag-snap preview (Windows 11 style). Click-through overlay; the zone name comes from aether-snapd.
+// Drag-snap preview (Windows 11 style). Click-through overlay; the zone name comes from ralie-snapd.
 PanelWindow {
     id: win
     required property var modelData
@@ -17,7 +17,7 @@ PanelWindow {
     visible: Settings.snapAssist && Sys.snapZone !== ""
     mask: Region {}
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "aether-snap"
+    WlrLayershell.namespace: "ralie-snap"
     // usable area = screen minus bar (top) and dock (one side, unless auto-hide)
     readonly property int insetTop: Theme.barH
     readonly property int insetDock: Settings.dockAutohide ? 0 : Theme.dockZone

@@ -11,7 +11,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     visible: Settings.hotCorners
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "aether-corner"
+    WlrLayershell.namespace: "ralie-corner"
     MouseArea { anchors.fill: parent; hoverEnabled: true; onEntered: t.restart(); onExited: t.stop() }
     Timer { id: t; interval: 200; onTriggered: w.action === "overview" ? Sys.toggle("overview") : Sys.togglePanel(w.action) }
 }

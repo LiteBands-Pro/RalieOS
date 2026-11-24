@@ -17,7 +17,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: Theme.barH
     color: "transparent"
-    WlrLayershell.namespace: "aether-bar"
+    WlrLayershell.namespace: "ralie-bar"
     SystemClock { id: clk; precision: SystemClock.Minutes }
     readonly property var batt: UPower.displayDevice
     readonly property int battPct: batt ? Math.round(batt.percentage <= 1 ? batt.percentage * 100 : batt.percentage) : 0
@@ -40,7 +40,7 @@ PanelWindow {
                 width: 20
                 height: 20
                 sourceSize: Qt.size(48, 48)
-                source: "file:///usr/share/aether/brand/aether-mark-48.png"
+                source: "file:///usr/share/ralie/brand/ralie-mark-48.png"
                 anchors.verticalCenter: parent.verticalCenter
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: Sys.toggle("overview") }
@@ -127,7 +127,7 @@ PanelWindow {
                     TapHandler { onTapped: modelData.kind === "mic" ? Sys.toggleMic() : modelData.kind === "camera" ? Sys.toggleCam() : Sys.killScreen() }
                 }
             }
-            Btn { visible: Sys.snapshotBoot; height: 24; flat: true; icon: "history"; text: "Restore"; anchors.verticalCenter: parent.verticalCenter; onClicked: Sys.run(["pkexec", "/usr/lib/aether/aether-restore"]) }
+            Btn { visible: Sys.snapshotBoot; height: 24; flat: true; icon: "history"; text: "Restore"; anchors.verticalCenter: parent.verticalCenter; onClicked: Sys.run(["pkexec", "/usr/lib/ralie/ralie-restore"]) }
             BarBtn { visible: Sys.dnd; icon: "moon"; tint: Theme.dim; onClicked: Sys.togglePanel("quick") }
             BarBtn { visible: Sys.wifi; icon: "wifi"; onClicked: Sys.togglePanel("net") }
             BarBtn { visible: Sys.bt; icon: "bluetooth"; onClicked: Sys.togglePanel("net") }

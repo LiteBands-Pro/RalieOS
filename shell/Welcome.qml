@@ -1,10 +1,10 @@
 import Quickshell
 import QtQuick
 import "palette.js" as P
-// First-run "Welcome to Aether": 5 screens (look, accent, dock, privacy, done).
+// First-run "Welcome to Ralie": 5 screens (look, accent, dock, privacy, done).
 FloatingWindow {
     id: win
-    title: "Welcome to Aether"
+    title: "Welcome to Ralie OS · Light as air"
     visible: true
     color: Theme.bg
     readonly property int freeW: Sys.screen ? Sys.screen.width - 64 : 1280
@@ -25,7 +25,7 @@ FloatingWindow {
         height: parent.height
         color: Theme.surface
         Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.border }
-        Image { x: 28; y: 32; width: 176; fillMode: Image.PreserveAspectFit; sourceSize.width: 400; source: "file:///usr/share/aether/brand/aether-lockup.png" }
+        Image { x: 28; y: 32; width: 176; fillMode: Image.PreserveAspectFit; sourceSize.width: 400; source: "file:///usr/share/ralie/brand/ralie-lockup.png" }
         Column {
             x: 24
             y: 150
@@ -69,7 +69,7 @@ FloatingWindow {
             color: Theme.dim
             wrapMode: Text.Wrap
             elide: Text.ElideNone
-            text: ["Pick a theme. You can change it any time in Settings.", "Eight curated colors that work in light and dark.", "The dock never overlaps your windows.", "Aether has no telemetry and no ads. Choose what you want on.", "Here's how to get around."][win.step]
+            text: ["Pick a theme. You can change it any time in Settings.", "Eight curated colors that work in light and dark.", "The dock never overlaps your windows.", "Ralie has no telemetry and no ads. Choose what you want on.", "Here's how to get around."][win.step]
         }
         // 0: theme previews
         Row {

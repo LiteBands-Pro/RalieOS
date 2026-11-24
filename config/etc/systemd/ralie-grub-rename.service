@@ -1,0 +1,5 @@
+[Unit]
+Description=Rename boot menu entries to Ralie OS
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/ralie/ralie-grub-rename

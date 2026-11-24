@@ -1,8 +1,8 @@
-NAME="Aether OS"
-PRETTY_NAME="Aether OS"
-ID=aether
+NAME="Ralie OS"
+PRETTY_NAME="Ralie OS"
+ID=ralie
 ID_LIKE=arch
 BUILD_ID=rolling
 ANSI_COLOR="38;2;111;190;233"
-HOME_URL="@AETHER_URL@"
-LOGO=aether-logo
+HOME_URL="@RALIE_URL@"
+LOGO=ralie-logo

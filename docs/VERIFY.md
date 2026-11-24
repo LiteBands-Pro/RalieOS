@@ -7,12 +7,12 @@ Run first (no Arch needed): `tests/run-all.sh`. Then on a real boot:
 P1/P10  `sudo ./scripts/build.sh` finishes; `ls -lh out/*.iso` < ~2 GB; build log shows `hyprland 0.54.3 OK`
 P2      in session: `./scripts/measure.sh` -> RAM < 500 MB, boot < 15 s, idle CPU < 1%  (`free -m`, `smem -rtk`, `btop`, `perf stat`)
 P3      `python3 tools/build-assets.py /tmp/g` -> 16 themes; open a GTK and a Qt app in dark+light, all 8 accents
-P4      shell starts (`qs -p /usr/share/aether/shell`); Super+Space launcher; `5 km to mi`, `=2*(3+4)`, `> dark`, `@ fire`
+P4      shell starts (`qs -p /usr/share/ralie/shell`); Super+Space launcher; `5 km to mi`, `=2*(3+4)`, `> dark`, `@ fire`
 P5      Reduce motion off/on (Settings): animations stop completely; 3-finger swipe = workspaces, 4-finger up = task view
 P6      boot shows navy splash + logo, LUKS prompt, greetd login with same look
 P7      Calamares: UEFI+BIOS, LUKS, Btrfs subvolumes (@ @home @snapshots @log @cache), dual-boot entry appears in GRUB
 P8      first login shows 5-screen Welcome once; Settings > Modules installs clipboard/recorder/store
-P9      `sudo pacman -S <pkg>` creates snap-pac pre/post snapshots; GRUB > "Restore previous state"; bar shows Restore; `aether-restore`
+P9      `sudo pacman -S <pkg>` creates snap-pac pre/post snapshots; GRUB > "Restore previous state"; bar shows Restore; `ralie-restore`
 P11     `./scripts/hwcheck.sh` + docs/HARDWARE.md
 
 ## Window management test (spec item 13)
@@ -26,4 +26,4 @@ P11     `./scripts/hwcheck.sh` + docs/HARDWARE.md
 8. Fractional scaling 125% and 150% (`hyprctl monitors` shows scale): title bar, snap zones, dock, cascade offsets all line up
 9. Settings > Windows: Tiling on -> windows tile; off -> float; snap assist toggle; button side right/left; click vs follow focus
 10. F11 = fullscreen on video/game; maximize button keeps bar+dock visible
-Known limits: snap preview starts from title-bar drags only (not Alt-drag); geometry is saved on focus change / close via Aether (an app quitting itself right after a resize may reopen at the previous saved size); dialog detection is a heuristic.
+Known limits: snap preview starts from title-bar drags only (not Alt-drag); geometry is saved on focus change / close via Ralie (an app quitting itself right after a resize may reopen at the previous saved size); dialog detection is a heuristic.

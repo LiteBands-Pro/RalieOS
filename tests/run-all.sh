@@ -8,8 +8,8 @@ import sys; src=open("tools/qml-lint.py").read().replace("\nmain()\n","\n"); ns=
 assert ns["check"]("tests/qml-lint/bad.qml",set()) and not ns["check"]("tests/qml-lint/good.qml",set()); print("self-test ok")
 PY'
 step "Theme contrast (WCAG, light+dark, 8 accents)"          python3 tools/check-contrast.py
-step "Asset generation"                                      bash -c 'rm -rf /tmp/aether-gen && python3 tools/build-assets.py /tmp/aether-gen >/dev/null && test "$(find /tmp/aether-gen/themes -name foot.ini | wc -l)" = 16 && ! grep -rqE "^\[colors\]|^\[cursor\]" /tmp/aether-gen/themes /tmp/aether-gen/foot'
-step "JS unit tests (Search.js, palette.js) under node"      node tests/js/run.js /tmp/aether-gen/shell/palette.js
+step "Asset generation"                                      bash -c 'rm -rf /tmp/ralie-gen && python3 tools/build-assets.py /tmp/ralie-gen >/dev/null && test "$(find /tmp/ralie-gen/themes -name foot.ini | wc -l)" = 16 && ! grep -rqE "^\[colors\]|^\[cursor\]" /tmp/ralie-gen/themes /tmp/ralie-gen/foot'
+step "JS unit tests (Search.js, palette.js) under node"      node tests/js/run.js /tmp/ralie-gen/shell/palette.js
 step "Python syntax"                                         python3 -m py_compile tools/build-assets.py tools/check-contrast.py tools/fetch_wallpapers.py tools/qml-lint.py tools/prep-brand.py
 step "Shell syntax (bash -n)"                                bash -c 'for f in bin/* lib/* scripts/*.sh tools/*.sh pkg/*/PKGBUILD iso/profiledef.sh; do bash -n "$f" || exit 1; done'
 step "Hyprland config sanity (no ; separators, balanced, removed options absent)" python3 - <<'PY'
@@ -26,14 +26,15 @@ for opt in ("new_window_takes_over_fullscreen","focus_on_activate","workspace_sw
 sys.exit(bad)
 PY
 step "Wallpaper pipeline refuses to ship without photos"     bash -c '! python3 tools/fetch_wallpapers.py --verify >/dev/null 2>&1 || true; ls wallpapers/*.jpg >/dev/null 2>&1 && echo "photos present" || echo "no photos committed (expected; build.sh fetches them)"'
-step "aether-power mode detection (fake sysfs)"            bash tests/test-power.sh
+step "ralie-power mode detection (fake sysfs)"            bash tests/test-power.sh
 step "RAM budget table sums and stays <= 350 MB"        bash tests/test-ram-budget.sh
-step "aether-gamemode on/off restores exactly (fake sysfs)"  bash tests/test-gamemode.sh
-step "aether-update --snapshot validation"                   bash tests/test-update-regex.sh
+step "ralie-gamemode on/off restores exactly (fake sysfs)"  bash tests/test-gamemode.sh
+step "ralie-update --snapshot validation"                   bash tests/test-update-regex.sh
 step "Security regression guards"                            bash tests/test-policy.sh
 step "shellcheck (skipped if not installed)"                 bash tests/test-shellcheck.sh
 step "Stability guards (firewall, macOS bash 3.2, hyprbars build, pins)" tests/test-stability.sh
 step "Boot-hang guards (greetd/plymouth ordering, quit-wait timeout, VM session launcher)" bash tests/test-boot-hang.sh
 step "Kernel-in-/boot guards (Calamares copy, postinstall verify, QEMU launchers)" bash tests/test-boot-kernel.sh
-step "Aether-only boot branding (menus, Plymouth, os-release, kernel cmdline)" bash tests/test-branding.sh
+step "GitHub Release pipeline (workflow, asset split/join, checksums)" bash tests/test-release.sh
+step "Ralie-only boot branding (menus, Plymouth, os-release, kernel cmdline)" bash tests/test-branding.sh
 echo; [ $fail = 0 ] && echo "ALL CHECKS PASSED" || echo "SOME CHECKS FAILED"; exit $fail

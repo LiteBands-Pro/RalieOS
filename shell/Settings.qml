@@ -2,7 +2,7 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import QtQuick
-// Persistent user settings (~/.config/aether/settings.json), shared with the Welcome flow.
+// Persistent user settings (~/.config/ralie/settings.json), shared with the Welcome flow.
 Singleton {
     id: r
     property bool loaded: false
@@ -28,7 +28,7 @@ Singleton {
     property alias themer: a.themer
     property alias firstRunDone: a.firstRunDone
     // photo used by lock screen / greeter even when the wallpaper is set to a flat color
-    readonly property string photo: a.wallpaper.charAt(0) === "/" ? a.wallpaper : "/usr/share/backgrounds/aether/default.jpg"
+    readonly property string photo: a.wallpaper.charAt(0) === "/" ? a.wallpaper : "/usr/share/backgrounds/ralie/default.jpg"
     property alias pinned: a.pinned
     property alias dockAutohide: a.dockAutohide
     property alias tiling: a.tiling
@@ -36,7 +36,7 @@ Singleton {
     property alias titleButtons: a.titleButtons
     property alias focusMode: a.focusMode
     FileView {
-        path: Quickshell.env("HOME") + "/.config/aether/settings.json"
+        path: Quickshell.env("HOME") + "/.config/ralie/settings.json"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
@@ -50,7 +50,7 @@ Singleton {
             property string accentHex: "#4C8DFF"
             property bool accentFromWallpaper: false
             property string dock: "bottom"
-            property string wallpaper: "/usr/share/backgrounds/aether/default.jpg"
+            property string wallpaper: "/usr/share/backgrounds/ralie/default.jpg"
             property bool wallpaperDim: true
             property bool reduceMotion: false
             property bool blur: false
@@ -66,7 +66,7 @@ Singleton {
             property bool widgets: false
             property bool themer: false
             property bool firstRunDone: false
-            property string pinned: "brave-browser,foot,thunar,mousepad,mpv,aether-settings"
+            property string pinned: "brave-browser,foot,thunar,mousepad,mpv,ralie-settings"
             property bool dockAutohide: false
             property bool tiling: false
             property bool snapAssist: true

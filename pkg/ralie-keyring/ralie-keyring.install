@@ -1,0 +1,7 @@
+post_upgrade() { post_install; }
+post_install() {
+  # same pattern as archlinux-keyring: only when the pacman keyring already exists (not inside a bare mkarchiso chroot)
+  if [ -d etc/pacman.d/gnupg ] && usr/bin/pacman-key --list-keys >/dev/null 2>&1; then
+    usr/bin/pacman-key --populate ralie
+  fi
+}

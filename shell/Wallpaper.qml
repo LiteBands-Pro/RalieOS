@@ -17,12 +17,12 @@ PanelWindow {
     }
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Background
-    WlrLayershell.namespace: "aether-wallpaper"
+    WlrLayershell.namespace: "ralie-wallpaper"
     color: Theme.bg
     readonly property bool isPhoto: Settings.wallpaper.charAt(0) === "/"
     readonly property real dpr: screen ? screen.devicePixelRatio : 1
     // Fallback chain: chosen photo -> bundled default.jpg -> solid theme color (never a blank/black screen).
-    readonly property string fallbackPhoto: "/usr/share/backgrounds/aether/default.jpg"
+    readonly property string fallbackPhoto: "/usr/share/backgrounds/ralie/default.jpg"
     property bool useFallback: false
     readonly property real decodeK: win.width * win.dpr > 2560 ? 2560 / (win.width * win.dpr) : 1   // RAM: decode at most 2560 px wide
     readonly property string shown: win.isPhoto && !useFallback ? Settings.wallpaper : fallbackPhoto

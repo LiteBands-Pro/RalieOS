@@ -1,0 +1,7 @@
+[Unit]
+Description=Ralie battery tuning (applies AC/battery profile at boot)
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/ralie/ralie-power auto
+[Install]
+WantedBy=multi-user.target

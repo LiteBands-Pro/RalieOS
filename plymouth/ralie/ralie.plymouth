@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Ralie
+Description=Flat Ralie boot splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/ralie
+ScriptFile=/usr/share/plymouth/themes/ralie/ralie.script

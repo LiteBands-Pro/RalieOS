@@ -1,5 +1,5 @@
 import QtQuick
-// Text with the Aether type scale: variant = caption | label | body | title | heading | display | clock
+// Text with the Ralie type scale: variant = caption | label | body | title | heading | display | clock
 Text {
     property string variant: "body"
     readonly property var spec: ({

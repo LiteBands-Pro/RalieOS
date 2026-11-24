@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # publish-github.sh - upload this repo to GitHub in one command (create the repo if needed, commit, push, optional release).
 #
-#   scripts/publish-github.sh -n aether-os                 # public repo under your account
-#   scripts/publish-github.sh -n aether-os -p              # private
-#   scripts/publish-github.sh -n aether-os -o my-org -t v0.1.0 --iso   # org repo + tagged release with out/*.iso attached (needs gh)
+#   scripts/publish-github.sh -n ralie-os                 # public repo under your account
+#   scripts/publish-github.sh -n ralie-os -p              # private
+#   scripts/publish-github.sh -n ralie-os -o my-org -t v0.1.0 --iso   # org repo + tagged release with out/*.iso attached (needs gh)
 #
 # Login (either one):  gh auth login    |    export GITHUB_TOKEN=ghp_...  (classic: "repo" scope, fine-grained: Contents+Administration write)
 # Works with bash 3.2+. The token is never written into the git remote or config.
@@ -58,7 +58,7 @@ say "target: github.com/$slug ($visibility), signed in as $login"
 # --- gate: tests ------------------------------------------------------------------------------------------
 if [ "$tests" = 1 ] && [ -f tests/run-all.sh ]; then
   say "running tests/run-all.sh (skip with --skip-tests)"
-  bash tests/run-all.sh >/tmp/aether-publish-tests.log 2>&1 || { tail -n 25 /tmp/aether-publish-tests.log; die "tests failed: not publishing"; }
+  bash tests/run-all.sh >/tmp/ralie-publish-tests.log 2>&1 || { tail -n 25 /tmp/ralie-publish-tests.log; die "tests failed: not publishing"; }
 fi
 
 # --- git repo + commit ------------------------------------------------------------------------------------
@@ -76,7 +76,7 @@ if git diff --cached --name-only 2>/dev/null | grep -qE '(^|/)(build|out)/|\.(is
   die "build output or key files are staged: check .gitignore"
 fi
 if [ "$dry" = 1 ] || ! git diff --cached --quiet 2>/dev/null; then
-  run git commit -q -m "${msg:-Aether OS: $(date +%Y-%m-%d)}"
+  run git commit -q -m "${msg:-Ralie OS: $(date +%Y-%m-%d)}"
 else say "nothing new to commit"; fi
 run git branch -M "$branch"
 
@@ -87,10 +87,10 @@ else api GET "/repos/$slug" >/dev/null 2>&1 && exists=1; fi
 if [ "$exists" = 0 ]; then
   say "creating $slug"
   if [ "$dry" = 1 ]; then echo "   [dry-run] create repo $slug"
-  elif [ "$use_gh" = 1 ]; then gh repo create "$slug" "--$visibility" --description "Aether OS: a flat, fast, secure-by-default Arch Linux desktop" >/dev/null
+  elif [ "$use_gh" = 1 ]; then gh repo create "$slug" "--$visibility" --description "Ralie OS: a flat, fast, secure-by-default Arch Linux desktop" >/dev/null
   else
     priv=false; [ "$visibility" = private ] && priv=true
-    body="{\"name\":\"$name\",\"private\":$priv,\"description\":\"Aether OS: a flat, fast, secure-by-default Arch Linux desktop\"}"
+    body="{\"name\":\"$name\",\"private\":$priv,\"description\":\"Ralie OS: a flat, fast, secure-by-default Arch Linux desktop\"}"
     if [ "$owner" = "$login" ]; then api POST /user/repos "$body" >/dev/null; else api POST "/orgs/$owner/repos" "$body" >/dev/null; fi
   fi
 else say "$slug already exists: pushing to it"; fi
@@ -111,7 +111,7 @@ if [ "$dry" = 1 ]; then echo "   [dry-run] git push -u origin $branch"; else gpu
 # --- optional tag + release -----------------------------------------------------------------------------------
 if [ -n "$tag" ]; then
   say "tagging $tag"
-  git rev-parse -q --verify "refs/tags/$tag" >/dev/null 2>&1 || run git tag -a "$tag" -m "Aether OS $tag"
+  git rev-parse -q --verify "refs/tags/$tag" >/dev/null 2>&1 || run git tag -a "$tag" -m "Ralie OS $tag"
   if [ "$dry" = 1 ]; then echo "   [dry-run] git push origin $tag"; else gpush origin "$tag"; fi
   if [ "$use_gh" = 1 ]; then
     assets=()
@@ -123,7 +123,7 @@ if [ -n "$tag" ]; then
       done
       [ "${#assets[@]}" -gt 0 ] || echo "   no ISO to attach (build one first: sudo scripts/build.sh)"
     fi
-    run gh release create "$tag" --repo "$slug" --title "Aether OS $tag" --generate-notes ${assets[@]+"${assets[@]}"}
+    run gh release create "$tag" --repo "$slug" --title "Ralie OS $tag" --generate-notes ${assets[@]+"${assets[@]}"}
   else echo "   (a GitHub release needs the gh CLI: install it, or create the release on the website from tag $tag)"; fi
 fi
 say "done: https://github.com/$slug"

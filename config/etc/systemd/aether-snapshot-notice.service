@@ -1,7 +1,0 @@
-[Unit]
-Description=Flag when booted from a snapshot (shows "Restore this state" in the bar)
-[Service]
-Type=oneshot
-ExecStart=/usr/lib/aether/aether-restore --check
-[Install]
-WantedBy=multi-user.target

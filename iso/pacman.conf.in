@@ -10,6 +10,6 @@ Include = @MIRRORLIST@
 [extra]
 Include = @MIRRORLIST@
 
-[aether]
+[ralie]
 SigLevel = Required DatabaseRequired
 Server = file://@REPO@/$arch

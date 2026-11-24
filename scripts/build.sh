@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Build the Aether OS ISO from an Arch Linux Archive snapshot (see pkg/pin.env).
+# Build the Ralie OS ISO from an Arch Linux Archive snapshot (see pkg/pin.env).
 # Usage: sudo ./scripts/build.sh [--refresh-calamares]
 #        (needs on the host: archiso devtools git base-devel python curl; run on Arch)
 #
 # Configuration is read from pkg/pin.env (+ optional pkg/pin.local.env) BY THIS SCRIPT, so it survives `sudo`,
 # which strips the environment. Variables you export still win where noted:
 #   CALAMARES_AUR_COMMIT        override the pinned AUR commit (40 hex)
-#   AETHER_REFRESH_CALAMARES=1  same as --refresh-calamares: look up AUR HEAD live and rewrite the pin in pkg/pin.env
-#   AETHER_ARCHIVE_DATE         YYYY/MM/DD override of ARCHIVE_DATE
-#   AETHER_SKIP_SIGN=1          do not sign the local [aether] repo (headless/no-gpg fallback; see step 1b)
-#   AETHER_WALLPAPER_FALLBACK   auto (default) | never | always   (see tools/fetch_wallpapers.py)
-# With `sudo` use:  sudo --preserve-env=AETHER_SKIP_SIGN,AETHER_URL ./scripts/build.sh   or put the values in pkg/pin.local.env
+#   RALIE_REFRESH_CALAMARES=1  same as --refresh-calamares: look up AUR HEAD live and rewrite the pin in pkg/pin.env
+#   RALIE_ARCHIVE_DATE         YYYY/MM/DD override of ARCHIVE_DATE
+#   RALIE_SKIP_SIGN=1          do not sign the local [ralie] repo (headless/no-gpg fallback; see step 1b)
+#   RALIE_WALLPAPER_FALLBACK   auto (default) | never | always   (see tools/fetch_wallpapers.py)
+# With `sudo` use:  sudo --preserve-env=RALIE_SKIP_SIGN,RALIE_URL ./scripts/build.sh   or put the values in pkg/pin.local.env
 set -euo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd); cd "$ROOT"
 die() { echo "ERROR: $*" >&2; exit 1; }
@@ -21,7 +21,7 @@ if [ "$EUID" -ne 0 ]; then
   exec sudo --preserve-env bash "$ROOT/scripts/build.sh" "$@"
 fi
 
-REFRESH_CALAMARES=${AETHER_REFRESH_CALAMARES:-0}
+REFRESH_CALAMARES=${RALIE_REFRESH_CALAMARES:-0}
 for a in "$@"; do
   case $a in
     --refresh-calamares) REFRESH_CALAMARES=1 ;;
@@ -40,11 +40,11 @@ if [ -f pkg/pin.local.env ]; then
 fi
 if [ -n "$_env_commit" ]; then CALAMARES_AUR_COMMIT=$_env_commit; fi
 : "${AUR_EXTRA:=}"
-ARCHIVE_DATE=${AETHER_ARCHIVE_DATE:-$ARCHIVE_DATE}      # override the pin without editing files
+ARCHIVE_DATE=${RALIE_ARCHIVE_DATE:-$ARCHIVE_DATE}      # override the pin without editing files
 [[ $ARCHIVE_DATE =~ ^[0-9]{4}/[0-9]{2}/[0-9]{2}$ ]] || die "ARCHIVE_DATE must be YYYY/MM/DD (got '$ARCHIVE_DATE')"
 B=$ROOT/build; REPO=$B/repo/x86_64; CHROOT=$B/chroot; PROFILE=$B/profile; OUT=$ROOT/out
-export AETHER_URL
-[[ $AETHER_URL =~ ^https?://[A-Za-z0-9._:/-]+$ ]] || die "AETHER_URL must be a plain http(s) URL (got '$AETHER_URL')"
+export RALIE_URL
+[[ $RALIE_URL =~ ^https?://[A-Za-z0-9._:/-]+$ ]] || die "RALIE_URL must be a plain http(s) URL (got '$RALIE_URL')"
 for c in git curl python3 makechrootpkg mkarchroot arch-nspawn mkarchiso repo-add gpg pacman-key; do
   command -v "$c" >/dev/null || die "missing host tool '$c' (pacman -S --needed archiso devtools git base-devel python curl)"
 done
@@ -98,22 +98,22 @@ sfs_path="/run/archiso/bootmnt/$inst_dir/x86_64/airootfs.sfs"
 grep -qF "source: \"$sfs_path\"" calamares/modules/unpackfs.conf \
   || die "calamares/modules/unpackfs.conf must use source: \"$sfs_path\" (iso/profiledef.sh install_dir=\"$inst_dir\"). Change both together."
 
-# wipe the local repo every run: no stale/unsigned leftovers when switching AETHER_SKIP_SIGN, no old calamares versions
+# wipe the local repo every run: no stale/unsigned leftovers when switching RALIE_SKIP_SIGN, no old calamares versions
 rm -rf "$B/repo"; mkdir -p "$B" "$REPO" "$OUT"
 
 echo "==> 1/6 pinned mirrorlist ($ARCHIVE_DATE)"
 echo "Server = https://archive.archlinux.org/repos/$ARCHIVE_DATE/\$repo/os/\$arch" > "$B/mirrorlist"
 sed "s|@MIRRORLIST@|$B/mirrorlist|; s|@REPO@|$B/repo|" iso/pacman.conf.in > "$B/pacman.conf"
-sed '/^\[aether\]/,$d' "$B/pacman.conf" > "$B/pacman-chroot.conf"     # chroot/check config: official repos only
+sed '/^\[ralie\]/,$d' "$B/pacman.conf" > "$B/pacman-chroot.conf"     # chroot/check config: official repos only
 # arch-nspawn/mkarchroot copy this file INTO the chroot, where the host path $B/mirrorlist does not exist
 # ("config file .../build/mirrorlist could not be read"): inline the Server line instead of Include-ing the file.
 sed -i "s|^Include *= *$B/mirrorlist\$|Server = https://archive.archlinux.org/repos/$ARCHIVE_DATE/\\\$repo/os/\\\$arch|" "$B/pacman-chroot.conf"
 ! grep -q "^Include.*$B/mirrorlist" "$B/pacman-chroot.conf" || die "pacman-chroot.conf still includes the host mirrorlist"
 echo "$ARCHIVE_DATE" > snapshot
-if [ -n "$AETHER_REPO_URL" ]; then echo "$AETHER_REPO_URL" > repo-url; else rm -f repo-url; fi
+if [ -n "$RALIE_REPO_URL" ]; then echo "$RALIE_REPO_URL" > repo-url; else rm -f repo-url; fi
 
 echo "==> 1b/6 repo signing key (generated once per build dir; never committed)"
-SIGN=1; [ "${AETHER_SKIP_SIGN:-0}" = 1 ] && SIGN=0
+SIGN=1; [ "${RALIE_SKIP_SIGN:-0}" = 1 ] && SIGN=0
 FP=""
 if [ "$SIGN" = 1 ]; then
   export GNUPGHOME=$B/gnupg
@@ -133,23 +133,23 @@ if [ "$SIGN" = 1 ]; then
   FP=$(signing_fp || true)
   if ! [[ $FP =~ ^[0-9A-Fa-f]{40}$ ]]; then
     echo "  generating a new ed25519 signing key"
-    "${GPG[@]}" --passphrase '' --quick-generate-key "Aether OS Repo Signing <repo@aether-os.invalid>" ed25519 sign never
+    "${GPG[@]}" --passphrase '' --quick-generate-key "Ralie OS Repo Signing <repo@ralie-os.invalid>" ed25519 sign never
     FP=$(signing_fp || true)
   fi
-  [[ $FP =~ ^[0-9A-Fa-f]{40}$ ]] || die "no usable signing key in $GNUPGHOME (re-run with AETHER_SKIP_SIGN=1 to build an unsigned local repo)"
+  [[ $FP =~ ^[0-9A-Fa-f]{40}$ ]] || die "no usable signing key in $GNUPGHOME (re-run with RALIE_SKIP_SIGN=1 to build an unsigned local repo)"
   # prove signing works NOW, not 20 minutes later inside repo-add
-  printf 'aether' | "${GPG[@]}" --detach-sign --no-armor -u "$FP" >/dev/null \
-    || die "gpg cannot sign with $FP (check $GNUPGHOME permissions / gpg-agent); re-run with AETHER_SKIP_SIGN=1 to skip signing"
-  "${GPG[@]}" --export "$FP" > "$B/aether.gpg"; echo "$FP:4:" > "$B/aether-trusted"
+  printf 'ralie' | "${GPG[@]}" --detach-sign --no-armor -u "$FP" >/dev/null \
+    || die "gpg cannot sign with $FP (check $GNUPGHOME permissions / gpg-agent); re-run with RALIE_SKIP_SIGN=1 to skip signing"
+  "${GPG[@]}" --export "$FP" > "$B/ralie.gpg"; echo "$FP:4:" > "$B/ralie-trusted"
   # mkarchiso/pacstrap verify with the HOST keyring: trust this build key there (local signature only).
   [ -d /etc/pacman.d/gnupg ] || { pacman-key --init; pacman-key --populate archlinux; }
-  pacman-key --add "$B/aether.gpg" >/dev/null && pacman-key --lsign-key "$FP" >/dev/null
+  pacman-key --add "$B/ralie.gpg" >/dev/null && pacman-key --lsign-key "$FP" >/dev/null
   echo "  signing with $FP"
 else
-  echo "  AETHER_SKIP_SIGN=1: the local [aether] repo is NOT signed; aether-keyring ships an EMPTY keyring."
+  echo "  RALIE_SKIP_SIGN=1: the local [ralie] repo is NOT signed; ralie-keyring ships an EMPTY keyring."
   echo "  Fine for local testing. Do not publish this ISO/repo."
-  : > "$B/aether.gpg"; : > "$B/aether-trusted"
-  sed -i '/^\[aether\]/,$ s/^SigLevel.*/SigLevel = Optional/' "$B/pacman.conf"    # build-time config only; the template stays 'Required'
+  : > "$B/ralie.gpg"; : > "$B/ralie-trusted"
+  sed -i '/^\[ralie\]/,$ s/^SigLevel.*/SigLevel = Optional/' "$B/pacman.conf"    # build-time config only; the template stays 'Required'
 fi
 
 echo "==> 2/6 verify every package resolves and Hyprland == $HYPRLAND_VER"
@@ -161,7 +161,7 @@ for try in 1 2 3 4 5; do
   echo "   archive.archlinux.org did not answer (attempt $try/5), retrying in 30 s"; sleep 30
 done
 [ "$synced" = 1 ] || die "could not sync the pinned Arch Archive snapshot (is archive.archlinux.org reachable? re-run later)"
-for p in $(grep -v '^aether-\|^calamares' iso/packages.x86_64); do
+for p in $(grep -v '^ralie-\|^calamares' iso/packages.x86_64); do
   case " $AUR_EXTRA_NAMES " in *" $p "*) continue ;; esac
   $PAC -Si "$p" >/dev/null 2>&1 || echo "  MISSING in snapshot: $p"
 done
@@ -245,17 +245,17 @@ build_pkg() {  # $1 = dir containing PKGBUILD; further args go to makechrootpkg 
   # repo-add's own --sign/--verify failed on the 2nd package ("gpg: no signed data ... Database signature was NOT valid!"):
   # update the db unsigned, then sign + verify it ourselves with the same gpg call that signs the packages.
   ( cd "$REPO"
-    repo-add -q aether.db.tar.zst ./*.pkg.tar.zst
+    repo-add -q ralie.db.tar.zst ./*.pkg.tar.zst
     if [ "$SIGN" = 1 ]; then
-      for d in aether.db.tar.zst aether.files.tar.zst; do
+      for d in ralie.db.tar.zst ralie.files.tar.zst; do
         rm -f "$d.sig"
         gpg --homedir "$GNUPGHOME" --batch --yes --pinentry-mode loopback --detach-sign --no-armor -u "$FP" -o "$d.sig" "$d"
         gpg --homedir "$GNUPGHOME" --batch --verify "$d.sig" "$d" 2>/dev/null || die "signature check of $d failed"
       done
-      ln -sf aether.db.tar.zst.sig aether.db.sig; ln -sf aether.files.tar.zst.sig aether.files.sig
+      ln -sf ralie.db.tar.zst.sig ralie.db.sig; ln -sf ralie.files.tar.zst.sig ralie.files.sig
     fi )
 }
-repo_pkg_args() {  # -I arguments for already-built [aether] packages (chroot builds do not see the local repo)
+repo_pkg_args() {  # -I arguments for already-built [ralie] packages (chroot builds do not see the local repo)
   local n f; for n in "$@"; do for f in "$REPO/$n"-[0-9]*.pkg.tar.zst; do [ -e "$f" ] && printf '%s\n' -I "$f"; done; done
 }
 aur_checkout() {  # name commit dest : pinned, verified clone
@@ -274,26 +274,26 @@ aur_checkout() {  # name commit dest : pinned, verified clone
 
 echo "==> 3b/6 wallpaper photos (public domain / CC0 from Wikimedia Commons; offline/rate-limit => deterministic generated fallback)"
 # bash/python3 invoked explicitly: never depends on +x bits. Network trouble is NOT fatal (fallback fills wallpapers/list.tsv).
-AETHER_WALLPAPER_FALLBACK=${AETHER_WALLPAPER_FALLBACK:-auto} python3 tools/fetch_wallpapers.py \
-  || die "wallpapers incomplete even with fallback (AETHER_WALLPAPER_FALLBACK=never?). See wallpapers/README.md"
+RALIE_WALLPAPER_FALLBACK=${RALIE_WALLPAPER_FALLBACK:-auto} python3 tools/fetch_wallpapers.py \
+  || die "wallpapers incomplete even with fallback (RALIE_WALLPAPER_FALLBACK=never?). See wallpapers/README.md"
 
-echo "==> 4/6 build packages: aether-keyring, aether-hyprbars, aether-desktop, calamares (AUR, pinned)"
-PK=$B/pkgsrc; rm -rf "$PK"; mkdir -p "$PK"; cp -r pkg/aether-keyring pkg/aether-hyprbars pkg/aether-desktop "$PK/"
-cp "$B/aether.gpg" "$B/aether-trusted" "$PK/aether-keyring/"
-build_pkg "$PK/aether-keyring"
+echo "==> 4/6 build packages: ralie-keyring, ralie-hyprbars, ralie-desktop, calamares (AUR, pinned)"
+PK=$B/pkgsrc; rm -rf "$PK"; mkdir -p "$PK"; cp -r pkg/ralie-keyring pkg/ralie-hyprbars pkg/ralie-desktop "$PK/"
+cp "$B/ralie.gpg" "$B/ralie-trusted" "$PK/ralie-keyring/"
+build_pkg "$PK/ralie-keyring"
 # stamp the exact Hyprland version found in the snapshot + the pinned commit into the hyprbars PKGBUILD (work copy only)
-sed -i "s|^_hlver=.*|_hlver=${have%%-*}|; s|^_commit=.*|_commit=$HYPRBARS_COMMIT|" "$PK/aether-hyprbars/PKGBUILD"
-build_pkg "$PK/aether-hyprbars"
-# staged copy of the tree with the build-time URL substituted (the git tree keeps @AETHER_URL@)
+sed -i "s|^_hlver=.*|_hlver=${have%%-*}|; s|^_commit=.*|_commit=$HYPRBARS_COMMIT|" "$PK/ralie-hyprbars/PKGBUILD"
+build_pkg "$PK/ralie-hyprbars"
+# staged copy of the tree with the build-time URL substituted (the git tree keeps @RALIE_URL@)
 STAGE=$B/stage; rm -rf "$STAGE"; mkdir -p "$STAGE"
 tar --exclude=./build --exclude=./out --exclude=./.git -cf - . | tar -xf - -C "$STAGE"
-sed -i "s|@AETHER_URL@|$AETHER_URL|g" "$STAGE/calamares/branding/aether/branding.desc" "$STAGE/iso/airootfs/etc/os-release"
-tar -czf "$PK/aether-desktop/aether-src.tar.gz" --transform 's,^\.,aether-os,' -C "$STAGE" .
-# aether-desktop depends on the two packages above: they only exist in the local repo, so hand them to the chroot explicitly
-mapfile -t IARGS < <(repo_pkg_args aether-keyring aether-hyprbars)
-build_pkg "$PK/aether-desktop" "${IARGS[@]}"
+sed -i "s|@RALIE_URL@|$RALIE_URL|g" "$STAGE/calamares/branding/ralie/branding.desc" "$STAGE/iso/airootfs/etc/os-release"
+tar -czf "$PK/ralie-desktop/ralie-src.tar.gz" --transform 's,^\.,ralie-os,' -C "$STAGE" .
+# ralie-desktop depends on the two packages above: they only exist in the local repo, so hand them to the chroot explicitly
+mapfile -t IARGS < <(repo_pkg_args ralie-keyring ralie-hyprbars)
+build_pkg "$PK/ralie-desktop" "${IARGS[@]}"
 # AUR packages: pinned to reviewed commits; PKGBUILD facts are shown so they can be reviewed before first use
-PROVIDED="aether-keyring aether-hyprbars aether-desktop$AUR_EXTRA_NAMES"
+PROVIDED="ralie-keyring ralie-hyprbars ralie-desktop$AUR_EXTRA_NAMES"
 EXTRA_IARGS=()
 for e in $AUR_EXTRA; do
   n=${e%%:*}; c=${e##*:}
@@ -334,35 +334,35 @@ A=$PROFILE/airootfs
 # single source of truth for the live session's greetd config (installed.toml replaces it during install)
 install -Dm644 config/etc/greetd/live.toml "$A/etc/greetd/config.toml"
 grep -q '^\[initial_session\]' "$A/etc/greetd/config.toml" || die "live greetd config lost its [initial_session] (live autologin)"
-# boot-hang guard (Plymouth <-> greetd ordering + plymouth-quit-wait timeout): same single-source drop-ins the aether-desktop package ships;
+# boot-hang guard (Plymouth <-> greetd ordering + plymouth-quit-wait timeout): same single-source drop-ins the ralie-desktop package ships;
 # the /etc copy (same file name = it wins over /usr/lib) keeps the live image correct even if the repo package is stale
-install -Dm644 config/etc/greetd-plymouth.conf "$A/etc/systemd/system/greetd.service.d/aether.conf"
-install -Dm644 config/etc/plymouth-quit-wait.conf "$A/etc/systemd/system/plymouth-quit-wait.service.d/aether.conf"
-sed -i "s|@AETHER_URL@|$AETHER_URL|g" "$A/etc/os-release"
+install -Dm644 config/etc/greetd-plymouth.conf "$A/etc/systemd/system/greetd.service.d/ralie.conf"
+install -Dm644 config/etc/plymouth-quit-wait.conf "$A/etc/systemd/system/plymouth-quit-wait.service.d/ralie.conf"
+sed -i "s|@RALIE_URL@|$RALIE_URL|g" "$A/etc/os-release"
 # live user
-echo 'aether:x:1000:1000::/home/aether:/bin/bash' >> "$A/etc/passwd"
-echo 'aether:x:1000:' >> "$A/etc/group"; echo 'aether::14871::::::' >> "$A/etc/shadow"
-echo 'aether:!::' >> "$A/etc/gshadow"
-awk -F: -v OFS=: 'BEGIN{n=split("wheel video audio input lp storage network",g," ");for(i=1;i<=n;i++)w[g[i]]=1} ($1 in w){$4=($4==""?"aether":$4",aether")} {print}' "$A/etc/group" > "$A/etc/group.new" && mv "$A/etc/group.new" "$A/etc/group"
+echo 'ralie:x:1000:1000::/home/ralie:/bin/bash' >> "$A/etc/passwd"
+echo 'ralie:x:1000:' >> "$A/etc/group"; echo 'ralie::14871::::::' >> "$A/etc/shadow"
+echo 'ralie:!::' >> "$A/etc/gshadow"
+awk -F: -v OFS=: 'BEGIN{n=split("wheel video audio input lp storage network",g," ");for(i=1;i<=n;i++)w[g[i]]=1} ($1 in w){$4=($4==""?"ralie":$4",ralie")} {print}' "$A/etc/group" > "$A/etc/group.new" && mv "$A/etc/group.new" "$A/etc/group"
 # live home from skel (+ installer shortcut pinned, first-run skipped)
-mkdir -p "$A/home/aether"; cp -r config/skel/. "$A/home/aether/"
-mkdir -p "$A/home/aether/.config/hypr"
-printf 'source = /usr/share/aether/hypr/main.conf\n' > "$A/home/aether/.config/hypr/hyprland.conf"; cp config/hypr/hypridle.conf "$A/home/aether/.config/hypr/"
-printf '{"firstRunDone": true, "autoLock": false, "pinned": "aether-install,brave-browser,foot,thunar,mousepad,mpv,aether-settings"}\n' > "$A/home/aether/.config/aether/settings.json"
-# live session only: the passwordless live user must be able to unlock (pam_unix refuses empty passwords without nullok). aether-postinstall restores the strict file.
+mkdir -p "$A/home/ralie"; cp -r config/skel/. "$A/home/ralie/"
+mkdir -p "$A/home/ralie/.config/hypr"
+printf 'source = /usr/share/ralie/hypr/main.conf\n' > "$A/home/ralie/.config/hypr/hyprland.conf"; cp config/hypr/hypridle.conf "$A/home/ralie/.config/hypr/"
+printf '{"firstRunDone": true, "autoLock": false, "pinned": "ralie-install,brave-browser,foot,thunar,mousepad,mpv,ralie-settings"}\n' > "$A/home/ralie/.config/ralie/settings.json"
+# live session only: the passwordless live user must be able to unlock (pam_unix refuses empty passwords without nullok). ralie-postinstall restores the strict file.
 mkdir -p "$A/etc/pam.d"
-printf '#%%PAM-1.0\nauth     required  pam_unix.so try_first_pass nullok\naccount  required  pam_unix.so\n' > "$A/etc/pam.d/aether-lock"
-chown -R 1000:1000 "$A/home/aether"     # live user must be able to write ~/.config (mkarchiso keeps numeric owners)
+printf '#%%PAM-1.0\nauth     required  pam_unix.so try_first_pass nullok\naccount  required  pam_unix.so\n' > "$A/etc/pam.d/ralie-lock"
+chown -R 1000:1000 "$A/home/ralie"     # live user must be able to write ~/.config (mkarchiso keeps numeric owners)
 # services: system + user (symlinks resolve once packages are installed)
 S=$A/etc/systemd/system; mkdir -p "$S/multi-user.target.wants" "$S/sockets.target.wants" "$A/etc/systemd/user/sockets.target.wants" "$A/etc/systemd/user/default.target.wants"
-for u in NetworkManager bluetooth power-profiles-daemon aether-power nftables; do ln -sf "/usr/lib/systemd/system/$u.service" "$S/multi-user.target.wants/$u.service"; done
+for u in NetworkManager bluetooth power-profiles-daemon ralie-power nftables; do ln -sf "/usr/lib/systemd/system/$u.service" "$S/multi-user.target.wants/$u.service"; done
 ln -sf /etc/systemd/system/pacman-init.service "$S/multi-user.target.wants/pacman-init.service"   # keyring init on live boot (unit shipped in iso/airootfs)
 ln -sf /usr/lib/systemd/system/cups.socket "$S/sockets.target.wants/cups.socket"
 ln -sfn /usr/lib/systemd/system/graphical.target "$S/default.target"; ln -sfn /usr/lib/systemd/system/greetd.service "$S/display-manager.service"
 # boot must reach graphical.target through greetd, and greetd must never wait for plymouth-quit-wait (that was the "no limit" hang)
 [ "$(readlink "$S/default.target")" = /usr/lib/systemd/system/graphical.target ] || die "default.target is not graphical.target"
 [ "$(readlink "$S/display-manager.service")" = /usr/lib/systemd/system/greetd.service ] || die "display-manager.service does not point at greetd.service"
-g=$S/greetd.service.d/aether.conf; q=$S/plymouth-quit-wait.service.d/aether.conf
+g=$S/greetd.service.d/ralie.conf; q=$S/plymouth-quit-wait.service.d/ralie.conf
 grep -q '^Before=plymouth-quit-wait.service' "$g" && grep -q '^Conflicts=getty@tty1.service plymouth-quit-wait.service' "$g" \
   && grep -q '^ExecStartPre=-/usr/bin/plymouth quit --retain-splash' "$g" || die "greetd drop-in lost its Plymouth ordering"
 grep -E '^After=.*plymouth-quit' "$g" && die "greetd drop-in orders greetd after plymouth-quit*: boot deadlock"
@@ -375,7 +375,7 @@ ln -sf /usr/lib/systemd/user/wireplumber.service "$A/etc/systemd/user/default.ta
 python3 tools/build-assets.py "$B/assets" >/dev/null || die "asset generation failed"
 cp "$B/assets/syslinux/splash.png" "$PROFILE/syslinux/splash.png"
 boot_dirs=(); for d in syslinux efiboot grub; do [ -d "$PROFILE/$d" ] && boot_dirs+=("$PROFILE/$d"); done
-grep -rIl 'Arch Linux' "${boot_dirs[@]}" 2>/dev/null | xargs -r sed -i 's/Arch Linux install medium/Aether OS (Try or Install)/g; s/Arch Linux/Aether OS/g'
+grep -rIl 'Arch Linux' "${boot_dirs[@]}" 2>/dev/null | xargs -r sed -i 's/Arch Linux install medium/Ralie OS (Try or Install)/g; s/Arch Linux/Ralie OS/g'
 # UEFI live menu (systemd-boot): short timeout, mode picked by the firmware, no cmdline editing, newest archiso entry is the default
 [ -d "$PROFILE/efiboot/loader" ] && printf 'timeout 5\ndefault 01-archiso-*.conf\nconsole-mode auto\neditor no\n' > "$PROFILE/efiboot/loader/loader.conf"
 # quiet, Plymouth splash, no cursor blink, no udev/kernel chatter
@@ -384,7 +384,7 @@ sed -i "s|^\(APPEND .*archisobasedir=[^ ]*\)|\1 $KP|" "$PROFILE"/syslinux/*.cfg
 sed -i "s|^\(options .*archisobasedir=[^ ]*\)|\1 $KP|" "$PROFILE"/efiboot/loader/entries/*.conf
 [ -d "$PROFILE/grub" ] && for f in "$PROFILE"/grub/*.cfg; do sed -i "s|^\([[:space:]]*linux .*archisobasedir=[^ ]*\)|\1 $KP|" "$f"; done
 if grep -rIiq 'arch linux' "${boot_dirs[@]}"; then grep -rIin 'arch linux' "${boot_dirs[@]}" >&2; die "Arch Linux text left in the boot menus"; fi
-cmp -s "$B/assets/syslinux/splash.png" "$PROFILE/syslinux/splash.png" || die "syslinux splash.png is not the Aether one"
+cmp -s "$B/assets/syslinux/splash.png" "$PROFILE/syslinux/splash.png" || die "syslinux splash.png is not the Ralie one"
 grep -q 'quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0 systemd.show_status=false rd.systemd.show_status=false' "$PROFILE"/syslinux/archiso_sys-linux.cfg "$PROFILE"/efiboot/loader/entries/01-archiso-linux.conf 2>/dev/null \
   || echo "  (note: could not confirm the boot parameters in the releng entry files: check the generated menus)" >&2
 

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Configure snapper for `/`, pacman pre/post snapshots (snap-pac) and the GRUB "Restore previous state" submenu.
+set -euo pipefail
+btrfs=0; findmnt -no FSTYPE / 2>/dev/null | grep -q btrfs && btrfs=1
+[ "$btrfs" = 0 ] && awk '$2=="/" && $3=="btrfs"{f=1} END{exit !f}' /etc/fstab 2>/dev/null && btrfs=1   # findmnt can be blind inside the installer chroot (same check as ralie-postinstall)
+[ "$btrfs" = 1 ] || { echo "root is not Btrfs: snapshots disabled"; exit 0; }
+install -d /etc/snapper/configs
+cp /usr/share/snapper/config-templates/default /etc/snapper/configs/root
+c=/etc/snapper/configs/root
+set_(){ sed -i "s|^$1=.*|$1=\"$2\"|" $c; }
+set_ SUBVOLUME /; set_ ALLOW_GROUPS wheel; set_ SYNC_ACL yes
+set_ TIMELINE_CREATE no; set_ NUMBER_CLEANUP yes; set_ NUMBER_LIMIT 8; set_ NUMBER_LIMIT_IMPORTANT 4; set_ SPACE_LIMIT 0.2
+echo 'SNAPPER_CONFIGS="root"' > /etc/conf.d/snapper
+# /.snapshots is already the separate @snapshots subvolume (mounted by the installer): just fix perms
+install -d -m 750 /.snapshots; chmod 750 /.snapshots
+install -d /etc/default/grub-btrfs
+cat > /etc/default/grub-btrfs/config <<'EOF'
+GRUB_BTRFS_SUBMENUNAME="Restore previous state"
+GRUB_BTRFS_LIMIT="8"
+GRUB_BTRFS_SHOW_SNAPSHOTS_FOUND="false"
+GRUB_BTRFS_TITLE_FORMAT=("date" "snapshot" "type" "description")
+GRUB_BTRFS_SNAPSHOT_KERNEL_PARAMETERS="rd.live.overlay.overlayfs=1"
+EOF
+snapper --no-dbus -c root create -c number -d "Ralie initial install" 2>/dev/null || true

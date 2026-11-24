@@ -10,7 +10,7 @@ Goal: real idle use < 500 MB (hard limit), projection 350 MB. The projection is 
 | greetd session (cage/greeter exit after login) | 5 |
 | Hyprland + hyprbars | 70 |
 | Quickshell (bar, dock, wallpaper at <= 2560 px, notifications) | 58 |
-| hypridle, hyprpolkitagent, aether-placed (bash+socat) | 18 |
+| hypridle, hyprpolkitagent, ralie-placed (bash+socat) | 18 |
 | Portals, misc | 10 |
 | zram overhead | 5 |
 | **Total** | **334** |

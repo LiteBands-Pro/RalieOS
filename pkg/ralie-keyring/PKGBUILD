@@ -1,0 +1,16 @@
+# Maintainer: Ralie OS
+# Public key of the [ralie] repo signer. build.sh generates the key and copies ralie.gpg + ralie-trusted next to this file.
+pkgname=ralie-keyring
+pkgver=1
+pkgrel=1
+pkgdesc="Ralie OS package signing keyring"
+arch=(any)
+license=(CC0-1.0)
+install=ralie-keyring.install
+source=(ralie.gpg ralie-trusted ralie-revoked)
+sha256sums=(SKIP SKIP SKIP)   # generated per build by scripts/build.sh; the package itself is then signed by that same key
+package() {
+  install -Dm644 ralie.gpg "$pkgdir/usr/share/pacman/keyrings/ralie.gpg"
+  install -Dm644 ralie-trusted "$pkgdir/usr/share/pacman/keyrings/ralie-trusted"
+  install -Dm644 ralie-revoked "$pkgdir/usr/share/pacman/keyrings/ralie-revoked"
+}

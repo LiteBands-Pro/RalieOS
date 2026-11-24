@@ -2,5 +2,5 @@
 vt = 1
 
 [default_session]
-command = "aether-session greeter"
+command = "ralie-session greeter"
 user = "greeter"

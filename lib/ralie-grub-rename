@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Menu entries of THIS system read "Ralie OS" (not "Ralie OS GNU/Linux" / "... Linux"). Idempotent and write-free when nothing matches,
+# so the .path unit that calls it after every grub-mkconfig (grub-btrfsd, kernel/grub upgrades) cannot loop. os-prober entries are left alone.
+set -u
+cfg=${1:-/boot/grub/grub.cfg}
+[ -w "$cfg" ] || exit 0
+grep -qE "^(menuentry |submenu )['\"]Ralie OS (GNU/)?Linux|Advanced options for Ralie OS (GNU/)?Linux" "$cfg" || exit 0
+sed -i -E "s/^(menuentry '|submenu '|menuentry \"|submenu \")Ralie OS (GNU\/)?Linux/\1Ralie OS/; s/Advanced options for Ralie OS (GNU\/)?Linux/Advanced options for Ralie OS/" "$cfg"

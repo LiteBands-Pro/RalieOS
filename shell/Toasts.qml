@@ -18,7 +18,7 @@ PanelWindow {
     exclusiveZone: 0
     mask: Region { item: col }
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "aether-toast"
+    WlrLayershell.namespace: "ralie-toast"
     Column {
         id: col
         x: 12

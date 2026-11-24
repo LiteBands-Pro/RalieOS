@@ -17,7 +17,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: 0
-    WlrLayershell.namespace: "aether-panel"
+    WlrLayershell.namespace: "ralie-panel"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     mask: Region { item: card }
     property bool shown: false
