@@ -1,3 +1,13 @@
+# Installer boot fix: "premature end of file /@/boot/vmlinuz-linux" (GRUB)
+
+Not booted on real hardware. Guarded by `tests/test-boot-kernel.sh`.
+
+- Likely cause: Btrfs mounted with `compress=zstd` stores the kernel/initramfs as compressed extents that GRUB's Btrfs driver can fail to read.
+- `lib/ralie-kernel-copy`: `/boot` and the kernel file get `chattr +C` (No_COW, so uncompressed) before the data is written; the copy is re-hashed from disk after dropping caches; on Btrfs the install fails loudly if the flag did not stick.
+- `lib/ralie-postinstall`: `/boot` is No_COW before `mkinitcpio -P` (initramfs written uncompressed) and the kernel + both initramfs images are asserted No_COW.
+- File modes: every script in `bin/`, `lib/`, `scripts/`, `tests/` is now executable in git (`ralie-session` was 644 and failed its own test).
+
+---
 # Ralie-only boot branding
 
 Not booted/built here: guarded by `tests/test-branding.sh`; the menu rewrite was exercised only on fake releng files.
