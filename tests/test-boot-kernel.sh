@@ -26,6 +26,8 @@ chk "postinstall checks mkinitcpio exit + both images non-empty"         'grep -
 chk "postinstall checks grub-mkconfig + Btrfs rootflags=subvol=@"        'grep -q "grub-mkconfig failed" lib/ralie-postinstall && grep -q "rootflags=subvol=@" lib/ralie-postinstall'
 chk "kernel-copy: size floor, SHA-256, sync, plain cat copy"             'grep -q "min=5000000" lib/ralie-kernel-copy && grep -q sha256sum lib/ralie-kernel-copy && grep -q "sync" lib/ralie-kernel-copy && grep -q "cat \"\$src\"" lib/ralie-kernel-copy'
 
+chk "kernel-copy marks /boot + kernel No_COW (uncompressed on Btrfs) and verifies it" 'grep -q "chattr +C" lib/ralie-kernel-copy && grep -q "drop_caches" lib/ralie-kernel-copy && grep -q "chattr +C /boot" lib/ralie-postinstall'
+
 echo "-- ralie-kernel-copy behaviour (fake medium + fake target root)"
 t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 mkdir -p "$t/mnt/arch/boot/x86_64" "$t/root/boot"

@@ -112,11 +112,19 @@ if [ "$luks" = 1 ]; then
 fi
 plymouth-set-default-theme ralie >/dev/null 2>&1 || bad "plymouth-set-default-theme ralie failed"
 grep -qs '^Theme=ralie$' /etc/plymouth/plymouthd.conf || bad "Plymouth default theme is not ralie (/etc/plymouth/plymouthd.conf)"
+# /boot No_COW: initramfs images are written uncompressed/plain so GRUB's Btrfs driver can read them (see lib/ralie-kernel-copy)
+chattr +C /boot 2>/dev/null || true
+rm -f /boot/initramfs-linux.img /boot/initramfs-linux-fallback.img
 mkinitcpio -P || bad "mkinitcpio failed (exit code != 0)"
 for img in /boot/initramfs-linux.img /boot/initramfs-linux-fallback.img; do
   [ -s "$img" ] || bad "$img is missing or empty after mkinitcpio"
 done
 sync
+if [ "$(findmnt -no FSTYPE -T /boot 2>/dev/null)" = btrfs ] || { [ "$btrfs" = 1 ] && ! findmnt -no FSTYPE -T /boot >/dev/null 2>&1; }; then
+  for f in /boot/vmlinuz-linux /boot/initramfs-linux.img /boot/initramfs-linux-fallback.img; do
+    lsattr -d "$f" 2>/dev/null | cut -d' ' -f1 | grep -q C || bad "$f is not No_COW/uncompressed: GRUB may fail with 'premature end of file'"
+  done
+fi
 chmod 600 /boot/initramfs-linux*.img 2>/dev/null || true    # images may embed the LUKS keyfile
 
 # 6. snapshots (Btrfs only), then final GRUB config

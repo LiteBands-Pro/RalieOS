@@ -28,9 +28,19 @@ fi
 size=$(stat -c %s "$src"); [ "$size" -ge "$min" ] || die "$src is only $size bytes (a kernel is >5 MB): refusing to copy a truncated file"
 
 mkdir -p "$root/boot"; rm -f "$tmp" "$dest"
+# Btrfs mounted with compress=zstd: GRUB's Btrfs driver can fail to read compressed extents of a big file ("premature end of file").
+# Mark /boot No_COW (+C): every file created in it afterwards (kernel, initramfs, later pacman/mkinitcpio rewrites) is stored
+# uncompressed and in plain extents, which GRUB always reads. Best effort: ext4/tmpfs just ignore or refuse it.
+chattr +C "$root/boot" 2>/dev/null || true
+: > "$tmp"; chattr +C "$tmp" 2>/dev/null || true      # +C only works on an EMPTY file, so set it before the data goes in
+btrfs property set "$tmp" compression none >/dev/null 2>&1 || true
 cat "$src" > "$tmp"                      # plain read/write: never a sparse/reflinked copy
 sync "$tmp" 2>/dev/null || sync          # flush Btrfs delayed allocation before anything reads or snapshots it
 [ "$(stat -c %s "$tmp")" = "$size" ] || die "copy is $(stat -c %s "$tmp") bytes, expected $size"
+sync; echo 3 > /proc/sys/vm/drop_caches 2>/dev/null || true     # compare what is ON DISK, not the page cache
 [ "$(sha256sum < "$src" | cut -d' ' -f1)" = "$(sha256sum < "$tmp" | cut -d' ' -f1)" ] || die "SHA-256 of the copy differs from $src"
+if [ "$(findmnt -no FSTYPE -T "$root/boot" 2>/dev/null)" = btrfs ]; then
+  lsattr -d "$tmp" 2>/dev/null | cut -d' ' -f1 | grep -q C || die "could not mark the kernel No_COW/uncompressed on Btrfs (is e2fsprogs/chattr installed?): GRUB may not be able to read it"
+fi
 mv -f "$tmp" "$dest"; chmod 644 "$dest"; sync
 echo "ralie-kernel-copy: $dest ($size bytes, sha256 verified) from $src"
