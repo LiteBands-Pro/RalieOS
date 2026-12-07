@@ -1,3 +1,9 @@
+# CI build fix: "Operation too slow" from archive.archlinux.org during mkarchiso
+
+- `iso/pacman.conf.in`: `DisableDownloadTimeout` + `ParallelDownloads = 3` (was 5), so a slow archive no longer aborts pacstrap.
+- `scripts/build.sh`: `mkarchiso` is retried up to 4 times (work dir wiped between attempts; already-downloaded packages stay cached).
+
+---
 # Installer boot fix: "premature end of file /@/boot/vmlinuz-linux" (GRUB)
 
 Not booted on real hardware. Guarded by `tests/test-boot-kernel.sh`.

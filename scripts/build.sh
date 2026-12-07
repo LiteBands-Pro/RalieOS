@@ -389,7 +389,15 @@ grep -q 'quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0 
   || echo "  (note: could not confirm the boot parameters in the releng entry files: check the generated menus)" >&2
 
 echo "==> 6/6 mkarchiso"
-mkarchiso -v -w "$B/work" -o "$OUT" "$PROFILE"
+# mkarchiso downloads ~300 packages from archive.archlinux.org, which can stall a CI runner for a moment. Packages already fetched stay in
+# pacman's cache, so a retry only downloads what is missing. Work dir is wiped between attempts (mkarchiso refuses a half-built one).
+built=0
+for try in 1 2 3 4; do
+  if mkarchiso -v -w "$B/work" -o "$OUT" "$PROFILE"; then built=1; break; fi
+  echo "   mkarchiso failed (attempt $try/4), probably a slow/throttled archive.archlinux.org; retrying in 30 s"
+  rm -rf "$B/work"; sleep 30
+done
+[ "$built" = 1 ] || die "mkarchiso failed 4 times (see the log above; if it is only download errors, re-run the workflow later)"
 iso=$(ls -t "$OUT"/*.iso | head -n1)
 # the installer unpacks this exact file: prove it is on the medium
 listing=$(bsdtar -tf "$iso" 2>/dev/null) || listing=""

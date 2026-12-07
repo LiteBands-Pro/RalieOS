@@ -1,7 +1,9 @@
 [options]
 HoldPkg     = pacman glibc
 Architecture = auto
-ParallelDownloads = 5
+# archive.archlinux.org throttles CI runners ("Operation too slow. Less than 1 bytes/sec"): no low-speed abort, fewer parallel streams
+ParallelDownloads = 3
+DisableDownloadTimeout
 SigLevel    = Required DatabaseOptional
 LocalFileSigLevel = Optional
 
