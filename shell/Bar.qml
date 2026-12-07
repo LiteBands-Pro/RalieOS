@@ -17,6 +17,12 @@ PanelWindow {
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: Theme.barH
     color: "transparent"
+    // Input region = the three islands only; the transparent gaps and margins around them pass clicks through to the windows underneath.
+    mask: Region {
+        item: leftIsland
+        Region { item: clockIsland }
+        Region { item: rightIsland }
+    }
     WlrLayershell.namespace: "ralie-bar"
     SystemClock { id: clk; precision: SystemClock.Minutes }
     readonly property var batt: UPower.displayDevice
@@ -24,6 +30,7 @@ PanelWindow {
 
     // ---- left island
     Rectangle {
+        id: leftIsland
         x: 12
         y: 8
         height: 32
@@ -77,6 +84,7 @@ PanelWindow {
 
     // ---- center island: clock
     Rectangle {
+        id: clockIsland
         anchors.horizontalCenter: parent.horizontalCenter
         y: 8
         height: 32
@@ -100,6 +108,7 @@ PanelWindow {
 
     // ---- right island: status
     Rectangle {
+        id: rightIsland
         anchors.right: parent.right
         anchors.rightMargin: 12
         y: 8

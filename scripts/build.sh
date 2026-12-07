@@ -356,6 +356,15 @@ chown -R 1000:1000 "$A/home/ralie"     # live user must be able to write ~/.conf
 # services: system + user (symlinks resolve once packages are installed)
 S=$A/etc/systemd/system; mkdir -p "$S/multi-user.target.wants" "$S/sockets.target.wants" "$A/etc/systemd/user/sockets.target.wants" "$A/etc/systemd/user/default.target.wants"
 for u in NetworkManager bluetooth power-profiles-daemon ralie-power nftables; do ln -sf "/usr/lib/systemd/system/$u.service" "$S/multi-user.target.wants/$u.service"; done
+# DNS: releng ships /etc/resolv.conf -> ../run/systemd/resolve/stub-resolv.conf, but the line above that wipes releng's etc/systemd/system also drops its
+# systemd-resolved enablement, so that symlink dangles (Brave: ERR_NAME_NOT_RESOLVED). Drop the symlink, mask resolved, and let NetworkManager own a plain
+# /etc/resolv.conf (iso/airootfs/etc/NetworkManager/conf.d/dns.conf: dns=default). Calamares unpacks this image, so the installed system inherits it.
+rm -f "$A/etc/resolv.conf"; ln -sf /dev/null "$S/systemd-resolved.service"
+mkdir -p "$A/etc/NetworkManager/conf.d"; printf '# Ralie OS: NetworkManager writes /etc/resolv.conf itself (plain file). systemd-resolved is masked, so no stub-resolv.conf symlink is needed.\n[main]\ndns=default\n' > "$A/etc/NetworkManager/conf.d/dns.conf"
+[ ! -L "$A/etc/resolv.conf" ] || die "/etc/resolv.conf is still a symlink in the image"
+grep -qx 'dns=default' "$A/etc/NetworkManager/conf.d/dns.conf" || die "NetworkManager dns.conf missing"
+[ "$(readlink "$S/systemd-resolved.service")" = /dev/null ] || die "systemd-resolved is not masked"
+[ -L "$S/multi-user.target.wants/NetworkManager.service" ] || die "NetworkManager.service is not enabled"
 ln -sf /etc/systemd/system/pacman-init.service "$S/multi-user.target.wants/pacman-init.service"   # keyring init on live boot (unit shipped in iso/airootfs)
 ln -sf /usr/lib/systemd/system/cups.socket "$S/sockets.target.wants/cups.socket"
 ln -sfn /usr/lib/systemd/system/graphical.target "$S/default.target"; ln -sfn /usr/lib/systemd/system/greetd.service "$S/display-manager.service"

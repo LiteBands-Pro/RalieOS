@@ -20,6 +20,13 @@ systemctl enable greetd.service >/dev/null 2>&1 || bad "cannot enable greetd.ser
 # live PAM override (nullok for the passwordless live user) must not survive: restore the strict lock-screen PAM file
 install -Dm644 /usr/share/ralie/pam-ralie-lock /etc/pam.d/ralie-lock || bad "cannot restore strict ralie-lock PAM file"
 
+# 1a. DNS: NetworkManager owns a plain /etc/resolv.conf (dns=default); a leftover symlink to the systemd-resolved stub would dangle (resolved is masked)
+[ -L /etc/resolv.conf ] && { rm -f /etc/resolv.conf || bad "cannot remove dangling /etc/resolv.conf symlink"; }
+install -d /etc/NetworkManager/conf.d
+printf '[main]\ndns=default\n' > /etc/NetworkManager/conf.d/dns.conf || bad "cannot write NetworkManager dns.conf"
+systemctl enable NetworkManager.service >/dev/null 2>&1 || bad "cannot enable NetworkManager.service"
+systemctl mask systemd-resolved.service >/dev/null 2>&1 || ln -sf /dev/null /etc/systemd/system/systemd-resolved.service
+
 # 1b. kernel image: shellprocess@kernel already copied it after unpackfs; this makes it certain (missing / <5 MB / unreadable -> copy again, verify
 #     size + SHA-256, sync). Details and the "premature end of file" background: lib/ralie-kernel-copy.
 /usr/lib/ralie/ralie-kernel-copy / || bad "kernel copy to /boot failed (see ralie-kernel-copy output above)"
