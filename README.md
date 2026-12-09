@@ -8,7 +8,7 @@
 **A flat, fast, secure-by-default Arch Linux desktop.**<br>
 Hyprland · Caelestia shell · Calamares · Btrfs time-travel
 
-![status](https://img.shields.io/badge/live%20session-booted%20%E2%9C%94-brightgreen)
+![status](https://img.shields.io/badge/Caelestia%20build-awaiting%20first%20boot-orange)
 ![installer](https://img.shields.io/badge/installer-hardening%20in%20progress-orange)
 ![base](https://img.shields.io/badge/base-Arch%20Linux-1793D1?logo=archlinux&logoColor=white)
 ![compositor](https://img.shields.io/badge/compositor-Hyprland-58E1FF)
@@ -25,7 +25,7 @@ Hyprland · Caelestia shell · Calamares · Btrfs time-travel
 
 | Piece | State |
 |---|---|
-| 💿 **Live ISO** | **Boots and runs.** Desktop, launcher, quick settings and notifications are all working (screenshots below). |
+| 💿 **Live ISO** | Previous custom-shell ISO booted and ran. The **Caelestia** rebuild (upstream shell + cli, pre-built into the signed `[ralie]` repo) is code-complete and passes the test suite, but has **not been built or booted yet**; run [`docs/BOOT-CHECKLIST.md`](docs/BOOT-CHECKLIST.md) on the first ISO. |
 | 🧰 **Installer (Calamares)** | Being hardened: kernel-copy, LUKS and account fixes landed, full install test pending. |
 | 🖥️ **Installed system** | Not fully verified yet. Follow [`docs/BOOT-CHECKLIST.md`](docs/BOOT-CHECKLIST.md) and report what you see. |
 
@@ -37,6 +37,7 @@ Hyprland · Caelestia shell · Calamares · Btrfs time-travel
 |---|---|
 | 🪶 **Light** | Built for 4–6 GB PCs: idle budget ≤ 1.2 GB with the full shell, zram (½ RAM, zstd), no blur/shadows, stripped services ([docs/RAM.md](docs/RAM.md)) |
 | 🐚 **Caelestia shell** | The real upstream [caelestia-dots/shell](https://github.com/caelestia-dots/shell) + [cli](https://github.com/caelestia-dots/cli), unmodified, locked to the Ralie slate/cyan scheme, working out of the box on the live ISO |
+| 🖼️ **Wallpapers** | Ouranos (dithered Uranus) is the default on the greeter, lock screen and desktop, set before first login; foggy pines, Ralie brand and waves are in the Caelestia picker |
 | 🎨 **One look** | Slate `#0f172a` / cards `#1e293b` / cyan `#38bdf8` across Caelestia, Hyprland borders, GTK, Qt and foot; tokens drive Plymouth, GRUB and Calamares |
 | 🧭 **Auto-tiling** | Native Hyprland `dwindle`: every window tiles, no global float rules, 1 px cyan focus border |
 | 🔎 **Launcher, dashboard, sidebar** | Caelestia launcher (apps, calculator via libqalculate, wallpapers, schemes), dashboard, notifications, OSD, lock screen |
@@ -53,7 +54,7 @@ Hyprland · Caelestia shell · Calamares · Btrfs time-travel
 |---|---|---|
 | <img src="docs/screenshots/launcher.png" alt="Launcher"> | <img src="docs/screenshots/quick-settings.png" alt="Quick settings"> | <img src="docs/screenshots/notifications.png" alt="Notifications"> |
 
-<sub>Captured from a running Ralie live session (previous custom shell; new screenshots with Caelestia pending).</sub>
+<sub>Captured from the previous custom-shell live session. New screenshots with Caelestia and the Ouranos wallpaper are pending the first boot.</sub>
 
 </div>
 
@@ -136,7 +137,7 @@ sudo ralie-update --snapshot 2026/11/01  # adopt a newer tested set (YYYY/MM/DD,
 ## 🧪 Tests
 
 ```bash
-./tests/run-all.sh   # QML lint, contrast, assets, JS, bash syntax, power/update/policy tests, shellcheck (if installed)
+./tests/run-all.sh   # QML lint, contrast, assets, JS, bash syntax, Caelestia integration, power/update/policy/RAM-budget tests, shellcheck (if installed)
 ```
 
 ## 🗺️ Layout
@@ -152,7 +153,15 @@ plymouth/ grub/ wallpapers/ tools/ tests/ scripts/ docs/
 
 ## 🖼️ Wallpapers
 
-Public-domain / CC0 photographs fetched at build time (none committed): [`wallpapers/README.md`](wallpapers/README.md), [`wallpapers/CREDITS.md`](wallpapers/CREDITS.md).
+Four wallpapers are committed in `wallpapers/bundled/` and always installed to `/usr/share/backgrounds/ralie/`:
+
+| File | Role |
+|---|---|
+| `uranus-dither.jpg` | **Default** (first in `bundled.tsv`; `default.jpg` and Caelestia's seeded `wallpaper/path.txt` point at it) |
+| `foggy-pines.jpg` | Alternate |
+| `ralie-brand.jpg`, `ralie-waves.jpg` | Project artwork (MIT) |
+
+Public-domain / CC0 photographs from Wikimedia Commons are added at build time when online. To change the default, reorder `wallpapers/bundled/bundled.tsv`. The two supplied images have no recorded licence yet; confirm before releasing an ISO. Details: [`wallpapers/README.md`](wallpapers/README.md), [`wallpapers/CREDITS.md`](wallpapers/CREDITS.md).
 
 ## 📚 Docs
 

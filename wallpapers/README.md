@@ -1,7 +1,7 @@
 # Wallpapers
 
-Two project wallpapers are committed in `bundled/` (`ralie-brand.jpg` = default, `ralie-waves.jpg`). They are copied here by the fetcher on every run, installed to
-`/usr/share/backgrounds/ralie/`, and `default.jpg` points at `ralie-brand` (greeter, lock screen, desktop, live session). They are the offline fallback:
+Four wallpapers are committed in `bundled/` (`uranus-dither.jpg` = default, `foggy-pines.jpg`, `ralie-brand.jpg`, `ralie-waves.jpg`). They are copied here by the fetcher on every run, installed to
+`/usr/share/backgrounds/ralie/`, and `default.jpg` points at `uranus-dither` (greeter, lock screen, desktop, live session). They are the offline fallback:
 with them present the build never generates gradient placeholders. To change the default, reorder the lines of `bundled/bundled.tsv`.
 At runtime `shell/Wallpaper.qml` falls back to `default.jpg` if the chosen file is missing or unreadable, and to a solid theme color if even that fails.
 

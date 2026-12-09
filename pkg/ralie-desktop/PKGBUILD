@@ -30,12 +30,12 @@ package() {
   # wallpaper photos (fetched/validated by tools/fetch-wallpapers.sh before packaging); default.jpg feeds greeter, lock screen, live session
   # (wallpapers/bundled/ guarantees at least the two project wallpapers; the fetcher adds real photos when online)
   install -d "$d/usr/share/backgrounds/ralie"
-  # wallpapers/bundled/*.jpg (ralie-brand, ralie-waves) ship with the repo: always installed, so default.jpg exists even if the fetch step was skipped
+  # wallpapers/bundled/*.jpg (uranus-dither, foggy-pines, ralie-brand, ralie-waves) ship with the repo: always installed, so default.jpg exists even if the fetch step was skipped
   install -m644 wallpapers/bundled/*.jpg "$d/usr/share/backgrounds/ralie/"
   set -- wallpapers/*.jpg
   [ -e "$1" ] && install -m644 "$@" "$d/usr/share/backgrounds/ralie/"
   def=$(head -n1 wallpapers/DEFAULT 2>/dev/null || true)
-  [ -n "$def" ] && [ -e "$d/usr/share/backgrounds/ralie/$def.jpg" ] || def=ralie-brand
+  [ -n "$def" ] && [ -e "$d/usr/share/backgrounds/ralie/$def.jpg" ] || def=uranus-dither
   ln -sf "$def.jpg" "$d/usr/share/backgrounds/ralie/default.jpg"
   ln -sfn ralie "$d/usr/share/backgrounds/ralieos"   # alias; Caelestia's seeded wallpaper/path.txt points at ralie/default.jpg
   [ -e wallpapers/CREDITS.md ] && install -Dm644 wallpapers/CREDITS.md "$d/usr/share/licenses/$pkgname/WALLPAPER-CREDITS.md"

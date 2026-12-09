@@ -282,6 +282,9 @@ repo_pkg_args() {  # -I arguments for already-built [ralie] packages (chroot bui
 pin_git_source() {  # dir commit : rewrite every unpinned git+ source in a -git PKGBUILD to #commit=<commit> (work copy only)
   local f=$1/PKGBUILD c=$2
   [[ $c =~ ^[0-9a-f]{40}$ ]] || die "bad git pin '$c' for $1"
+  # git.outfoxxed.me (quickshell's home) returns 502 in CI: fetch the same history from the official GitHub mirror (commit hashes are identical).
+  # The AUR PKGBUILD has url='https://git.outfoxxed.me/quickshell/quickshell' (no .git) and uses source=("git+$url.git"), so match the path without .git.
+  sed -i 's|git\.outfoxxed\.me/quickshell/quickshell|github.com/quickshell-mirror/quickshell|g' "$f"
   sed -i -E "/git\+/{/#(commit|tag|branch)=/!s|(git\+[^\"' )]+)|\1#commit=$c|}" "$f"
   grep -q "#commit=$c" "$f" || die "could not pin the git source of $f to $c"
 }

@@ -19,3 +19,9 @@ not public domain / CC0 or is smaller than 3840x2160, and **rewrites this file f
 | aurora-jem-window.jpg | sky | see source page (JAXA astronaut photo hosted by NASA) | to be verified by script; will be skipped unless Commons tags it PD/CC0 | 4,928 x 3,280 | https://commons.wikimedia.org/wiki/File:ISS-45_Aurora_and_Stars_From_the_Space_Station's_JEM_Window.jpg |
 | aurora-australis-iss.jpg | abstract-light | NASA | Public domain (NASA) | not checked | https://commons.wikimedia.org/wiki/File:Aurora_Australis_From_ISS_edit1.JPG |
 | rocky-mountain-np.jpg | mountains | see source page | to be verified by script | not checked | https://commons.wikimedia.org/wiki/File:Rocky_Mountain_National_Park_PA152429.jpg |
+
+## Project-supplied wallpapers (wallpapers/bundled/)
+
+- `uranus-dither.jpg` (default) and `foggy-pines.jpg` were supplied by the project owner (originals: `wallhaven-mlr3x1.png`, `a_group_of_trees_in_the_fog_01.jpg`).
+  Their original licences were not recorded; confirm redistribution rights before publishing an ISO.
+- `ralie-brand.jpg`, `ralie-waves.jpg`: Ralie OS project artwork (MIT).

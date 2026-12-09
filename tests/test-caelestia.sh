@@ -29,6 +29,10 @@ touch "$t/repo/qt6-m3shapes-git-r39.32ad9ce-1-x86_64.pkg.tar.zst" "$t/repo/caele
 out=$(bash -c ". '$t/f.sh'; pin_git_source '$t/qs' 2d3b3e9c70ef380dff751b61d334dc88df016c29 && pin_git_source '$t/m3' 32ad9ce328bb77ed349b40a3be10ee9ea610b8ab && pin_git_source '$t/qs' 2d3b3e9c70ef380dff751b61d334dc88df016c29 && REPO='$t/repo' repo_pkg_args qt6-m3shapes-git caelestia-shell" 2>&1)
 chk "pin_git_source rewrites to #commit= once (idempotent)" 'grep -q "\"git+\$url.git#commit=2d3b3e9c70ef380dff751b61d334dc88df016c29\"" "$t/qs/PKGBUILD" && [ "$(grep -o "#commit=" "$t/qs/PKGBUILD" | wc -l)" = 1 ] && grep -q "git+\$url.git#commit=32ad9ce328bb77ed349b40a3be10ee9ea610b8ab\")" "$t/m3/PKGBUILD"'
 chk "repo_pkg_args: letter-first pkgver found, look-alike names ignored" 'printf "%s\n" "$out" | grep -q "qt6-m3shapes-git-r39" && [ "$(printf "%s\n" "$out" | grep -c caelestia-shell)" = 1 ] && ! printf "%s\n" "$out" | grep -q extra'
+mkdir -p "$t/ox"; printf '%s\n' "url='https://git.outfoxxed.me/quickshell/quickshell'" 'source=("$_pkgsrc"::"git+$url.git"' '        quickshell-check.hook)' > "$t/ox/PKGBUILD"
+bash -c ". '$t/f.sh'; pin_git_source '$t/ox' 2d3b3e9c70ef380dff751b61d334dc88df016c29" >/dev/null 2>&1
+chk "quickshell source (real AUR shape: url= + git+\$url.git) moves from git.outfoxxed.me (502 in CI) to the GitHub mirror, pin kept" 'grep -q "^url=.https://github.com/quickshell-mirror/quickshell.\$" "$t/ox/PKGBUILD" && grep -qF "git+\$url.git#commit=2d3b3e9c70ef380dff751b61d334dc88df016c29" "$t/ox/PKGBUILD" && ! grep -q outfoxxed "$t/ox/PKGBUILD"'
+chk "executables are git mode 100755 (scripts, bin, lib, tools, tests)" '[ -z "$(git ls-files -s scripts/*.sh bin/* lib/* tools/*.sh tools/*.py tests/*.sh | awk "\$1!=\"100755\"")" ]'
 
 echo "== repo + package list"
 chk "[ralie] repo is signed (no TrustAll anywhere)" 'grep -A1 "^\[ralie\]" iso/pacman.conf.in | grep -q "SigLevel = Required DatabaseRequired" && ! grep -v "^#" iso/pacman.conf.in | grep -q TrustAll'
