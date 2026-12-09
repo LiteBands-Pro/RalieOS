@@ -7,7 +7,7 @@ Run first (no Arch needed): `tests/run-all.sh`. Then on a real boot:
 P1/P10  `sudo ./scripts/build.sh` finishes; `ls -lh out/*.iso` < ~2 GB; build log shows `hyprland 0.54.3 OK`
 P2      in session: `./scripts/measure.sh` -> RAM <= 1200 MB, boot < 15 s, idle CPU < 1%  (`free -m`, `smem -rtk`, `btop`, `perf stat`)
 P3      `python3 tools/build-assets.py /tmp/g` -> 16 themes; open a GTK and a Qt app in dark+light, all 8 accents
-P4      Caelestia starts (`exec-once = caelestia shell -d`); Super+Space launcher; calculator (`=2*(3+4)`), Super+D dashboard, Super+N sidebar
+P4      Caelestia starts (`exec-once = ralie-shell-guard`, which runs `caelestia shell -d`); Super+Space launcher; calculator (`=2*(3+4)`), Super+D dashboard, Super+N sidebar
 P5      Reduce motion off/on (Settings): animations stop completely; 3-finger swipe = workspaces, 4-finger up = task view
 P6      boot shows navy splash + logo, LUKS prompt, greetd login with same look
 P7      Calamares: UEFI+BIOS, LUKS, Btrfs subvolumes (@ @home @snapshots @log @cache), dual-boot entry appears in GRUB

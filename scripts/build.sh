@@ -422,7 +422,7 @@ c.setdefault("general", {}).setdefault("idle", {})["timeouts"] = [{"timeout": 60
 c["general"]["idle"]["lockBeforeSleep"] = False
 open(p, "w").write(json.dumps(c, indent=4) + "\n")
 PYEOF
-grep -q 'exec-once = caelestia shell -d' config/hypr/hyprland.conf || die "config/hypr/hyprland.conf does not start the Caelestia shell"
+grep -q 'exec-once = ralie-shell-guard' config/hypr/hyprland.conf && [ -x bin/ralie-shell-guard ] || die "config/hypr/hyprland.conf does not start the Caelestia shell"
 [ -s "$A/home/ralie/.local/state/caelestia/scheme.json" ] && [ -s "$A/home/ralie/.local/state/caelestia/wallpaper/path.txt" ] || die "live home lacks the seeded Caelestia state"
 # lock screen = Caelestia's (its own PAM stack in /etc/xdg/quickshell/caelestia/assets/pam.d, nullok upstream): nothing to patch for the live user
 chown -R 1000:1000 "$A/home/ralie"     # live user must be able to write ~/.config (mkarchiso keeps numeric owners)

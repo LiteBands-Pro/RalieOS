@@ -16,3 +16,9 @@ Run `./scripts/hwcheck.sh` first, then confirm by hand:
 - [ ] fwupd: `fwupdmgr get-updates`
 - [ ] Snapshot: update, break something, GRUB "Restore previous state", `ralie-restore`
 - [ ] Idle measurements: RAM <= 1200 MB (docs/RAM.md), boot < 15 s (SSD), idle CPU < 1%
+
+## Installer and display notes (real hardware)
+- **Installer launch:** use the "Install Ralie OS" entry or `ralie-install` (never plain `sudo calamares`: root has no display variables). It runs Calamares through pkexec (polkit action `org.ralie.install`), hands root the Wayland/X11 session and, for XWayland, grants `xhost +si:localuser:root` while it runs. From a terminal as root use `sudo ralie-install`; it finds the session socket itself.
+- **`copytoram` / booting from a disk partition / custom `archisobasedir`:** `ralie-install` locates the live image (`/run/archiso/copytoram/airootfs.sfs`, then `bootmnt/<archisobasedir>/x86_64`, then a bounded `find` under `/run/archiso`, `.sfs` or `.erofs`) and rewrites `source`/`sourcefs` in `/etc/calamares/modules/unpackfs.conf` before starting Calamares. Launching `calamares` directly skips this step.
+- **Analog VGA / no EDID** (`hyprctl monitors` shows `physical size (mm): 0x0`, 1024x768): uncomment the `monitorv2` (or modeline) template for `VGA-1` in `~/.config/hypr/hyprland.conf`/`config/hypr/hyprland.conf` and `hyprctl reload`. The templates have not been tested on hardware.
+- **Quickshell exits after a monitor/scale change:** `ralie-shell-guard` (started by Hyprland) restarts the Caelestia shell within a few seconds (max 5 restarts per minute, then a one-minute pause). Log: `journalctl -t ralie-shell-guard`.

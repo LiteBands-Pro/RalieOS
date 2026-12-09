@@ -88,7 +88,7 @@ package() {
   [ -f snapshot ] && install -Dm644 snapshot "$d/usr/share/ralie/snapshot"
   [ -f repo-url ] && install -Dm644 repo-url "$d/usr/share/ralie/repo-url"
   # desktop entries
-  printf '[Desktop Entry]\nType=Application\nName=Install Ralie OS\nExec=sudo -E calamares\nIcon=ralie-logo\nCategories=System;\n' | install -Dm644 /dev/stdin "$d/usr/share/applications/ralie-install.desktop"
+  printf '[Desktop Entry]\nType=Application\nName=Install Ralie OS\nExec=ralie-install\nIcon=ralie-logo\nCategories=System;\n' | install -Dm644 /dev/stdin "$d/usr/share/applications/ralie-install.desktop"
   # Brave without Rewards/Wallet/VPN/AI chat/telemetry (managed policy), and native Wayland via brave-bin's flags file
   install -Dm644 config/brave-policies.json "$d/etc/brave/policies/managed/ralie.json"
   # Calamares config + branding

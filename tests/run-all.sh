@@ -34,6 +34,7 @@ step "Security regression guards"                            bash tests/test-pol
 step "shellcheck (skipped if not installed)"                 bash tests/test-shellcheck.sh
 step "Stability guards (firewall, macOS bash 3.2, pins)"  tests/test-stability.sh
 step "Caelestia shell integration (AUR pins, repo, skel, Hyprland, stripped base)" bash tests/test-caelestia.sh
+step "Installer launch + display recovery (airootfs detection, pkexec, shell guard, VGA template)" bash tests/test-install-display.sh
 step "Boot-hang guards (greetd/plymouth ordering, quit-wait timeout, VM session launcher)" bash tests/test-boot-hang.sh
 step "Kernel-in-/boot guards (Calamares copy, postinstall verify, QEMU launchers)" bash tests/test-boot-kernel.sh
 step "GitHub Release pipeline (workflow, asset split/join, checksums)" bash tests/test-release.sh

@@ -1,0 +1,83 @@
+#!/bin/sh
+# ralie-install [--print-image | --patch | --as-root NAME=VALUE...]   Launch the Calamares installer on the live ISO.
+#  1. finds the live image (airootfs.sfs/.erofs): /run/archiso/copytoram first (copytoram, or boot from a disk partition), then
+#     bootmnt/<archisobasedir>/x86_64 (custom archisobasedir), then a bounded find under /run/archiso;
+#     patches /etc/calamares/modules/unpackfs.conf (source + sourcefs) with it, so unpackfs never sees a path that does not exist;
+#  2. runs Calamares as root through pkexec (polkit action org.ralie.install, allow_gui) and hands root the display
+#     (WAYLAND_DISPLAY/XDG_RUNTIME_DIR/DISPLAY/XAUTHORITY); for XWayland it also grants root with `xhost +si:localuser:root` while it runs.
+# Plain `sudo calamares` from a terminal has no display variables: use `sudo ralie-install` (it finds the session itself) or just `ralie-install`.
+set -u
+CONF=${RALIE_UNPACKFS_CONF:-/etc/calamares/modules/unpackfs.conf}
+RUN=${RALIE_ARCHISO_RUN:-/run/archiso}
+CMDLINE=${RALIE_CMDLINE:-/proc/cmdline}
+die() { echo "ralie-install: $*" >&2; exit 1; }
+
+find_image() {
+  for f in "$RUN/copytoram/airootfs.sfs" "$RUN/copytoram/airootfs.erofs"; do [ -f "$f" ] && { echo "$f"; return 0; }; done
+  base=$(tr ' ' '\n' < "$CMDLINE" 2>/dev/null | sed -n 's/^archisobasedir=//p' | tail -n1)
+  for b in ${base:+"$base"} arch; do
+    for e in sfs erofs; do f=$RUN/bootmnt/$b/x86_64/airootfs.$e; [ -f "$f" ] && { echo "$f"; return 0; }; done
+  done
+  f=$(find "$RUN" -maxdepth 4 -type f \( -name 'airootfs.sfs' -o -name 'airootfs.erofs' \) 2>/dev/null | sort | head -n1)
+  [ -n "$f" ] && { echo "$f"; return 0; }
+  return 1
+}
+
+patch_conf() {  # image : point unpackfs.conf at it (idempotent, atomic)
+  img=$1
+  case $img in *[!A-Za-z0-9._/+-]*|"") die "refusing odd image path '$img'" ;; esac
+  case $img in *.erofs) fs=erofs ;; *) fs=squashfs ;; esac
+  [ -w "$CONF" ] || die "$CONF is not writable (run as root)"
+  tmp=$CONF.new.$$
+  sed -e "s|^\([[:space:]]*- source:\).*|\1 \"$img\"|" -e "s|^\([[:space:]]*sourcefs:\).*|\1 \"$fs\"|" "$CONF" > "$tmp" \
+    && grep -qF "source: \"$img\"" "$tmp" || { rm -f "$tmp"; die "could not patch $CONF"; }
+  cat "$tmp" > "$CONF"; rm -f "$tmp"
+  echo "ralie-install: unpackfs source = $img ($fs)"
+}
+
+want_env() { case $1 in WAYLAND_DISPLAY|XDG_RUNTIME_DIR|DISPLAY|XAUTHORITY|QT_QPA_PLATFORM) return 0 ;; *) return 1 ;; esac; }
+
+guess_session() {  # root without a display (plain sudo): borrow the first user's Wayland socket
+  [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ] && return 0
+  for d in /run/user/*; do
+    for s in "$d"/wayland-[0-9]; do
+      [ -S "$s" ] && { export XDG_RUNTIME_DIR=$d WAYLAND_DISPLAY=${s##*/}; return 0; }
+    done
+  done
+  return 0
+}
+
+run_root() {
+  [ "$(id -u)" = 0 ] || die "needs root (use ralie-install without arguments)"
+  for kv in "$@"; do
+    k=${kv%%=*}; v=${kv#*=}
+    want_env "$k" || die "refusing variable '$k'"
+    case $v in *[!A-Za-z0-9_./:@+\;-]*) die "refusing odd value for $k" ;; esac
+    export "$k=$v"
+  done
+  guess_session
+  export QT_QPA_PLATFORM=${QT_QPA_PLATFORM:-wayland;xcb}
+  img=$(find_image) || die "no airootfs.sfs/.erofs under $RUN (checked copytoram, bootmnt/<archisobasedir>/x86_64 and a find): is this the live ISO?"
+  patch_conf "$img"
+  exec calamares
+}
+
+case ${1:-} in
+  --print-image) find_image || exit 1 ;;
+  --patch) [ "$(id -u)" = 0 ] || die "needs root"; img=$(find_image) || die "no airootfs image under $RUN"; patch_conf "$img" ;;
+  --as-root) shift; run_root "$@" ;;
+  "")
+    if [ "$(id -u)" = 0 ]; then run_root; fi
+    args=
+    for n in WAYLAND_DISPLAY XDG_RUNTIME_DIR DISPLAY XAUTHORITY QT_QPA_PLATFORM; do
+      eval "v=\${$n:-}"; [ -n "$v" ] && args="$args $n=$v"
+    done
+    grant=0
+    if [ -n "${DISPLAY:-}" ] && command -v xhost >/dev/null 2>&1 && xhost +si:localuser:root >/dev/null 2>&1; then grant=1; fi
+    # shellcheck disable=SC2086
+    if command -v pkexec >/dev/null 2>&1; then pkexec /usr/bin/ralie-install --as-root $args; rc=$?
+    else sudo -E /usr/bin/ralie-install --as-root $args; rc=$?; fi
+    [ "$grant" = 1 ] && xhost -si:localuser:root >/dev/null 2>&1
+    exit $rc ;;
+  *) echo "usage: ralie-install [--print-image|--patch]" >&2; exit 2 ;;
+esac

@@ -11,7 +11,7 @@ passwd -l root >/dev/null 2>&1 || bad "could not lock root account"
 
 # 1. strip live-session bits
 # (live user 'ralie' was already removed by ralie-preinstall BEFORE the users module; never userdel here: the installer may have created a real account named 'ralie')
-rm -f /etc/sudoers.d/ralie-live /etc/systemd/system/getty@tty1.service.d/autologin.conf
+rm -f /etc/polkit-1/rules.d/49-ralie-live-install.rules /etc/sudoers.d/ralie-live /etc/systemd/system/getty@tty1.service.d/autologin.conf
 # greetd: live.toml (initial_session autologin) -> installed.toml (greeter login). ralie-preinstall already did this; redo = idempotent.
 install -Dm644 /usr/share/ralie/greetd/installed.toml /etc/greetd/config.toml || bad "cannot install greetd installed.toml"
 # boot target + display manager (idempotent; works in a chroot: only creates symlinks). display-manager.service -> greetd.service, default -> graphical.target

@@ -13,7 +13,7 @@ Live ISO (QEMU/VirtualBox/real HW)
 - [ ] `nft list ruleset` = default-drop; DHCP (v4/v6) still works; Wi-Fi/Ethernet up; printing/mDNS discovery impact understood.
 - [ ] Live user can write `~/.config`; greetd autologin starts Hyprland via `start-hyprland`; `/var/cache/ralie-greeter` exists (greeter user).
 - [ ] Guest tools (spice-vdagent, qemu-guest-agent, vbox) behave; vulkan-virtio ok. Guest services may need enabling.
-- [ ] Caelestia starts on its own (`exec-once = caelestia shell -d`): bar, wallpaper (`/usr/share/backgrounds/ralie/default.jpg`), no "no wallpaper"/scheme prompt; colours are slate/cyan (`caelestia scheme get` -> ralie default dark); `caelestia shell -s`/`qs log -c caelestia` show no ERROR.
+- [ ] Caelestia starts on its own (`exec-once = ralie-shell-guard`, which runs `caelestia shell -d`): bar, wallpaper (`/usr/share/backgrounds/ralie/default.jpg`), no "no wallpaper"/scheme prompt; colours are slate/cyan (`caelestia scheme get` -> ralie default dark); `caelestia shell -s`/`qs log -c caelestia` show no ERROR.
 - [ ] QEMU (virtio-gpu, no 3D) and a 4 GB laptop: no black layers, no blur, bar/launcher/dashboard responsive; `scripts/measure.sh` <= 1200 MB after opening launcher, dashboard and sidebar once.
 - [ ] Live favourites start with "Install Ralie OS"; no idle lock on the live user; Super+L lock unlocks with an empty password (Caelestia PAM `nullok`).
 - [ ] `swapon` shows zram0 = RAM/2 (zstd, prio 100); `systemctl is-enabled bluetooth cups.socket` = disabled/not-found; `avahi-daemon`, `ModemManager` masked.

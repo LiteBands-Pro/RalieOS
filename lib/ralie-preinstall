@@ -8,7 +8,7 @@ set -uo pipefail
 userdel -r ralie >/dev/null 2>&1 || userdel ralie >/dev/null 2>&1 || true
 getent group ralie >/dev/null 2>&1 && groupdel ralie >/dev/null 2>&1 || true
 rm -rf /home/ralie
-rm -f /etc/sudoers.d/ralie-live /etc/systemd/system/getty@tty1.service.d/autologin.conf
+rm -f /etc/polkit-1/rules.d/49-ralie-live-install.rules /etc/sudoers.d/ralie-live /etc/systemd/system/getty@tty1.service.d/autologin.conf
 # greetd: live.toml (initial_session autologin) -> installed.toml (graphical greeter login)
 if [ -r /usr/share/ralie/greetd/installed.toml ]; then
   install -Dm644 /usr/share/ralie/greetd/installed.toml /etc/greetd/config.toml

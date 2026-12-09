@@ -66,7 +66,7 @@ assert c[\"launcher\"][\"favouriteApps\"][0]==\"ralie-install\" and c[\"general\
 assert all(x[\"idleAction\"]!=\"lock\" for x in c[\"general\"][\"idle\"][\"timeouts\"]) and c[\"background\"][\"visualiser\"][\"enabled\"] is False'"
 
 echo "== Hyprland"
-chk "starts upstream Caelestia" 'grep -qx "exec-once = caelestia shell -d .*" $H || grep -q "^exec-once = caelestia shell -d" $H'
+chk "starts upstream Caelestia through ralie-shell-guard (which runs caelestia shell -d)" 'grep -q "^exec-once = ralie-shell-guard" $H && grep -q "caelestia shell -d" bin/ralie-shell-guard'
 chk "dwindle auto-tiling, auto-scale catch-all monitor (VM line kept)" 'grep -qE "^\s*layout = dwindle" $H && grep -qE "^monitor = , preferred, auto, auto" $H && grep -qE "^monitor = Virtual-1," $H'
 chk "1px borders: #38bdf8 active, #334155 inactive" 'grep -qE "^\s*border_size = 1\b" $H && grep -qE "col.active_border = rgb\(38bdf8\)" $H && grep -qE "col.inactive_border = rgb\(334155\)" $H'
 chk "blur + shadows + animations off" 'awk "/blur \{/{b=1} b&&/enabled/{print; exit}" $H | grep -q false && awk "/shadow \{/{b=1} b&&/enabled/{print; exit}" $H | grep -q false && grep -qE "^\s*enabled = false" config/hypr/motion.conf'

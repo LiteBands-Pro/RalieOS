@@ -1,0 +1,4 @@
+// Live ISO only (ralie-preinstall deletes this file from the installed system): the passwordless live user may start the installer.
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.ralie.install" && subject.user == "ralie") return polkit.Result.YES;
+});

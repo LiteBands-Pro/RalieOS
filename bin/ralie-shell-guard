@@ -1,0 +1,22 @@
+#!/bin/sh
+# ralie-shell-guard  - Hyprland exec-once: start the Caelestia shell and keep it alive.
+# Quickshell can lose its layer surface and exit when an output changes (hyprctl keyword monitor ..., hot-plug, mode/scale change on EDID-less
+# VGA). This restarts it (`caelestia shell -d`) whenever it is gone, after a short settle delay. Crash loops are rate-limited
+# (RALIE_GUARD_BURST restarts per 60 s, then one minute pause). Needs no extra packages: it only polls pgrep.
+INTERVAL=${RALIE_GUARD_INTERVAL:-2}; SETTLE=${RALIE_GUARD_SETTLE:-1}; BURST=${RALIE_GUARD_BURST:-5}; LOOPS=${RALIE_GUARD_LOOPS:-0}
+alive() { pgrep -u "$(id -u)" -x 'quickshell|qs' >/dev/null 2>&1; }
+start() { caelestia shell -d >/dev/null 2>&1 || true; }
+log() { logger -t ralie-shell-guard "$*" 2>/dev/null || echo "ralie-shell-guard: $*" >&2; }
+alive || start
+n=0; win=$(date +%s); fails=0
+while :; do
+  sleep "$INTERVAL"
+  n=$((n + 1)); [ "$LOOPS" -gt 0 ] && [ "$n" -gt "$LOOPS" ] && exit 0
+  alive && continue
+  now=$(date +%s)
+  if [ $((now - win)) -ge 60 ]; then win=$now; fails=0; fi
+  fails=$((fails + 1))
+  if [ "$fails" -gt "$BURST" ]; then log "shell keeps exiting ($BURST restarts in 60 s): pausing 60 s"; sleep "${RALIE_GUARD_PAUSE:-60}"; win=$(date +%s); fails=0; continue; fi
+  log "Quickshell exited (monitor change/crash): restarting the Caelestia shell"
+  sleep "$SETTLE"; start
+done
