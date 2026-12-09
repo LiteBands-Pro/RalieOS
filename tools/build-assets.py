@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate themes, icons, logo, sounds and QML palette from design/tokens.json.
 Usage: build-assets.py [OUT]                    full build
-       build-assets.py --variant MODE HEX OUT   one custom-accent theme (used by ralie-theme)"""
+       build-assets.py --variant MODE HEX OUT   one custom-accent theme (GTK/Qt/foot variant)"""
 import json, math, os, struct, sys, wave, zlib
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOK = os.environ.get("RALIE_TOKENS", os.path.join(ROOT, "design", "tokens.json"))
@@ -42,23 +42,9 @@ def qt(p, a):
     for i in (0, 6, 8): dis[i] = p["dim"]
     ln = lambda l: ", ".join(A(x) for x in l)
     return "[ColorScheme]\nactive_colors=%s\ninactive_colors=%s\ndisabled_colors=%s\n" % (ln(act), ln(act), ln(dis))
-def hypr(p, a):
-    h = lambda x: x[1:]
-    return ("general {\n    col.active_border = rgb(%s)\n    col.inactive_border = rgb(%s)\n}\n"
-            "misc {\n    background_color = rgb(%s)\n}\n"
-            "plugin {\n    hyprbars {\n"
-            "        bar_height = 32\n        bar_color = rgb(%s)\n        col.text = rgb(%s)\n"
-            "        bar_text_font = %s\n        bar_text_size = 11\n        bar_text_align = left\n"
-            "        bar_padding = 12\n        bar_button_padding = 8\n        bar_precedence_over_border = true\n"
-            "        bar_part_of_window = true\n        on_double_click = hyprctl dispatch fullscreen 1\n"
-            "        hyprbars-button = rgb(%s), 24, \u2715, ralie-close, rgb(%s)\n"
-            "        hyprbars-button = rgb(%s), 24, \u25a1, hyprctl dispatch fullscreen 1, rgb(%s)\n"
-            "        hyprbars-button = rgb(%s), 24, \u2013, ralie-minimize min, rgb(%s)\n"
-            "    }\n}\n") % (h(a["hex"]), h(p["border"]), h(p["bg"]), h(p["surface"]), h(p["text"]), T["font"],
-                              h(p["danger"]), h(p["bg"]), h(p["raised"]), h(p["text"]), h(p["raised"]), h(p["text"]))
 def variant(out, mode, name, hexv):
     p, a, d = PAL[mode], {"hex": hexv, "on": on(hexv)}, "themes/%s-%s/" % (mode, name)
-    put(out, d+"gtk.css", gtk(p, a)); put(out, d+"qt6ct.conf", qt(p, a)); put(out, d+"hypr.conf", hypr(p, a)); put(out, d+"foot.ini", foot_ini(mode))
+    put(out, d+"gtk.css", gtk(p, a)); put(out, d+"qt6ct.conf", qt(p, a)); put(out, d+"foot.ini", foot_ini(mode))
 
 ICONS = {
  "wifi": "M2 9a15 15 0 0 1 20 0 M5 12.5a10.5 10.5 0 0 1 14 0 M8.5 16a5.5 5.5 0 0 1 7 0 M12 19.5h.01",
@@ -146,6 +132,24 @@ def foot_ini(mode):
     return s
 def foot(out): put(out, "foot/foot.ini", foot_ini("dark"))
 
+# Desktop (Caelestia) palette: Tailwind slate + sky, the same anchors tools/caelestia-scheme.py locks the shell to.
+# GTK/Qt/foot get matching static defaults in every new home (tools/install-skel.sh), since nothing runs
+# `caelestia scheme set` on first login (the shell reads the seeded scheme.json directly).
+SLATE = dict(bg="#0F172A", surface="#1E293B", raised="#273449", overlay="#334155", border="#334155", text="#E2E8F0",
+             dim="#94A3B8", faint="#64748B", danger="#F87171", ok="#4ADE80", warn="#FACC15")
+SLATE_ACCENT = "#38BDF8"
+def desktop(out):
+    a = {"hex": SLATE_ACCENT, "on": "#082F49"}
+    put(out, "desktop/gtk.css", gtk(SLATE, a))
+    put(out, "desktop/qt6ct-colors.conf", qt(SLATE, a))
+    ini = "[Settings]\ngtk-application-prefer-dark-theme=1\ngtk-font-name=%s 10\ngtk-icon-theme-name=Papirus-Dark\ngtk-cursor-theme-name=Adwaita\n" % T["font"]
+    put(out, "desktop/gtk-settings.ini", ini)
+    put(out, "desktop/qt6ct.conf", "[Appearance]\ncolor_scheme_path=/usr/share/ralie/desktop/qt6ct-colors.conf\ncustom_palette=true\n"
+        "icon_theme=Papirus-Dark\nstyle=Fusion\n\n[Fonts]\nfixed=\"%s,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\"\n"
+        "general=\"%s,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\"\n" % (T["mono"], T["font"]))
+    f = foot_ini("dark").replace("background=%s" % PAL["dark"]["bg"][1:], "background=%s" % SLATE["bg"][1:].lower())
+    put(out, "desktop/foot.ini", f)
+
 def palette_js(out):
     acc = {k: {"hex": v, "on": on(v), "rgb": rgb(v)} for k, v in ACC.items()}
     js = ".pragma library\nvar tokens = %s;\nvar accents = %s;\nvar palettes = %s;\n" % (
@@ -164,5 +168,5 @@ if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "build", "generated")
     for m in PAL:
         for n, h in ACC.items(): variant(out, m, n, h)
-    palette_js(out); icons(out); logos(out); sounds(out); foot(out)
+    palette_js(out); icons(out); logos(out); sounds(out); foot(out); desktop(out)
     print("generated ->", out)

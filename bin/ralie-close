@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-# Save the active window's geometry (so it reopens in place), then close it politely.
-w=$(hyprctl -j activewindow 2>/dev/null) || exit 0
-[ -n "$(jq -r '.address // empty' <<<"$w")" ] || exit 0
-/usr/lib/ralie/ralie-placed save "$(jq -r .address <<<"$w")" 2>/dev/null || true
-exec hyprctl dispatch killactive

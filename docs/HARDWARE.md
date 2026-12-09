@@ -15,4 +15,4 @@ Run `./scripts/hwcheck.sh` first, then confirm by hand:
 - [ ] NVIDIA (Turing+): Settings > Hardware > Install NVIDIA driver, reboot, Hyprland starts; hybrid laptop sanity
 - [ ] fwupd: `fwupdmgr get-updates`
 - [ ] Snapshot: update, break something, GRUB "Restore previous state", `ralie-restore`
-- [ ] Idle measurements: RAM < 500 MB, boot < 15 s (SSD), idle CPU < 1%
+- [ ] Idle measurements: RAM <= 1200 MB (docs/RAM.md), boot < 15 s (SSD), idle CPU < 1%

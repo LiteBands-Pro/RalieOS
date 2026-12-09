@@ -1,3 +1,0 @@
-#!/bin/sh
-# ralie-ctl <target> <function> [args]  - talk to the running Ralie Shell (e.g. ralie-ctl ui launcher)
-exec qs -p /usr/share/ralie/shell ipc call "$@"

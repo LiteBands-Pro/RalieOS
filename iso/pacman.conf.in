@@ -12,6 +12,10 @@ Include = @MIRRORLIST@
 [extra]
 Include = @MIRRORLIST@
 
+# [ralie]: local repo built by scripts/build.sh before mkarchiso, GPG-signed with the per-build key from ralie-keyring.
+# Holds ralie-keyring, ralie-desktop, calamares, brave-bin AND the upstream Caelestia shell chain built from the AUR
+# (caelestia-shell, caelestia-cli, quickshell-git, qt6-m3shapes-git, libcava, ttf-rubik-vf, python-materialyoucolor;
+# pins in pkg/pin.env). Signed on purpose: no TrustAll repos (tests/test-policy.sh).
 [ralie]
 SigLevel = Required DatabaseRequired
 Server = file://@REPO@/$arch

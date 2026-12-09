@@ -1,0 +1,72 @@
+{
+    "appearance": {
+        "anim": {
+            "durations": {
+                "scale": 0.7
+            }
+        },
+        "transparency": {
+            "enabled": false
+        }
+    },
+    "general": {
+        "apps": {
+            "terminal": ["foot"],
+            "audio": ["pavucontrol"],
+            "playback": ["mpv"],
+            "explorer": ["thunar"]
+        },
+        "idle": {
+            "lockBeforeSleep": true,
+            "inhibitWhenAudio": true,
+            "timeouts": [
+                {
+                    "timeout": 300,
+                    "idleAction": "lock"
+                },
+                {
+                    "timeout": 420,
+                    "idleAction": "dpms off",
+                    "returnAction": "dpms on"
+                }
+            ]
+        }
+    },
+    "background": {
+        "enabled": true,
+        "wallpaperEnabled": true,
+        "desktopClock": {
+            "enabled": false
+        },
+        "visualiser": {
+            "enabled": false,
+            "blur": false
+        }
+    },
+    "dashboard": {
+        "showMedia": false,
+        "showWeather": false,
+        "mediaUpdateInterval": 2000,
+        "resourceUpdateInterval": 3000
+    },
+    "launcher": {
+        "favouriteApps": ["brave-browser", "foot", "thunar"]
+    },
+    "lock": {
+        "enableHowdy": false
+    },
+    "services": {
+        "visualiserBars": 24,
+        "smartScheme": false,
+        "weatherLocation": "",
+        "defaultPlayer": "mpv"
+    },
+    "utilities": {
+        "toasts": {
+            "nowPlaying": false
+        }
+    },
+    "paths": {
+        "wallpaperDir": "/usr/share/backgrounds/ralie"
+    }
+}

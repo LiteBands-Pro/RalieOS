@@ -2,29 +2,31 @@
 pkgname=ralie-desktop
 pkgver=2026.11
 pkgrel=1
-pkgdesc="Ralie OS shell, window management, themes, branding and installer config"
+pkgdesc="Ralie OS desktop: upstream Caelestia shell integration, Hyprland config, branding and installer config"
 arch=(any)
 license=(MIT)
-depends=(hyprland ralie-hyprbars ralie-keyring nftables quickshell hypridle hyprpolkitagent greetd cage plymouth
-  pipewire pipewire-pulse wireplumber networkmanager network-manager-applet bluez bluez-utils polkit
+# caelestia-shell / caelestia-cli / quickshell-git: upstream caelestia-dots (GPL-3.0), built from the AUR into the signed [ralie]
+# repo by scripts/build.sh (pins in pkg/pin.env). quickshell-git also runs the greetd greeter. Naming quickshell-git (not the
+# provided name "quickshell") keeps pacman from pulling [extra]/quickshell, which conflicts with it.
+depends=(hyprland ralie-keyring caelestia-shell caelestia-cli quickshell-git nftables hyprpolkitagent greetd cage plymouth
+  pipewire pipewire-pulse wireplumber networkmanager bluez bluez-utils polkit
   power-profiles-daemon upower brightnessctl jq socat wl-clipboard grim slurp libnotify psmisc iw pciutils
   xorg-xwayland xdg-desktop-portal-hyprland xdg-desktop-portal-gtk dconf gsettings-desktop-schemas
   qt6ct qt6-wayland gtk3 gtk4 papirus-icon-theme inter-font ttf-jetbrains-mono
-  foot thunar gvfs mousepad mpv imv pavucontrol nwg-displays system-config-printer fprintd)
+  foot thunar gvfs mousepad mpv imv pavucontrol nwg-displays fprintd)
+# not here on purpose: cups/system-config-printer, avahi, ModemManager (stripped base; see docs/RAM.md). bluez is installed, bluetooth.service is off.
 # brave-bin (AUR) is NOT a dependency here: chroot builds only see core/extra, so the build could not resolve it. The ISO installs it from the [ralie] repo (iso/packages.x86_64).
 makedepends=(python)
-backup=(etc/ralie/keyboard.conf etc/ralie/nvidia.conf etc/pam.d/ralie-lock etc/pam.d/ralie-lock-fp
+backup=(etc/ralie/keyboard.conf etc/ralie/nvidia.conf
   etc/systemd/system.conf.d/50-ralie-memory.conf etc/systemd/user.conf.d/50-ralie-memory.conf etc/systemd/zram-generator.conf etc/brave/policies/managed/ralie.json)
 source=(ralie-src.tar.gz)
 sha256sums=(SKIP)
 build() { cd ralie-os && python tools/build-assets.py "$srcdir/gen"; }
 package() {
   cd ralie-os; g="$srcdir/gen"; d="$pkgdir"
-  # shell + greeter (greeter reuses the shared look, with its own fixed Settings)
-  install -d "$d/usr/share/ralie/shell" "$d/usr/share/ralie/greeter"
-  install -m644 shell/*.qml shell/*.js "$g/shell/palette.js" "$g/shell/icons.js" "$d/usr/share/ralie/shell/"
-  install -m644 greeter/shell.qml greeter/Settings.qml "$d/usr/share/ralie/greeter/"
-  for f in Theme.qml Anim.qml Motion.qml Txt.qml Elev.qml Icon.qml palette.js icons.js; do install -m644 "$d/usr/share/ralie/shell/$f" "$d/usr/share/ralie/greeter/$f"; done
+  # greetd login greeter (quickshell, self-contained). The desktop shell itself is upstream Caelestia (caelestia-shell package).
+  install -d "$d/usr/share/ralie/greeter"
+  install -m644 greeter/*.qml "$g/shell/palette.js" "$g/shell/icons.js" "$d/usr/share/ralie/greeter/"
   # wallpaper photos (fetched/validated by tools/fetch-wallpapers.sh before packaging); default.jpg feeds greeter, lock screen, live session
   # (wallpapers/bundled/ guarantees at least the two project wallpapers; the fetcher adds real photos when online)
   install -d "$d/usr/share/backgrounds/ralie"
@@ -35,27 +37,28 @@ package() {
   def=$(head -n1 wallpapers/DEFAULT 2>/dev/null || true)
   [ -n "$def" ] && [ -e "$d/usr/share/backgrounds/ralie/$def.jpg" ] || def=ralie-brand
   ln -sf "$def.jpg" "$d/usr/share/backgrounds/ralie/default.jpg"
+  ln -sfn ralie "$d/usr/share/backgrounds/ralieos"   # alias; Caelestia's seeded wallpaper/path.txt points at ralie/default.jpg
   [ -e wallpapers/CREDITS.md ] && install -Dm644 wallpapers/CREDITS.md "$d/usr/share/licenses/$pkgname/WALLPAPER-CREDITS.md"
-  # design assets
-  cp -r "$g/themes" "$d/usr/share/ralie/themes"
+  # design assets (desktop/ = slate GTK/Qt/foot defaults matching the locked Caelestia scheme)
+  install -d "$d/usr/share/ralie/desktop"; install -m644 "$g"/desktop/* "$d/usr/share/ralie/desktop/"
   install -d "$d/usr/share/ralie/brand"; install -m644 "$g"/logo/*.png "$d/usr/share/ralie/brand/"
   install -d "$d/usr/share/icons"; cp -r "$g/icons/hicolor" "$d/usr/share/icons/"
   install -d "$d/usr/share/sounds"; cp -r "$g/sounds/ralie" "$d/usr/share/sounds/ralie"
-  # foot owns /etc/xdg/foot/foot.ini: ship ours as the per-user default instead (ralie-theme rewrites it per theme anyway)
-  install -Dm644 "$g/foot/foot.ini" "$d/etc/skel/.config/foot/foot.ini"
   # compositor config (main.conf is upgrade-safe; skel only sources it)
   install -Dm644 config/hypr/hyprland.conf "$d/usr/share/ralie/hypr/main.conf"
   install -Dm644 config/hypr/motion.conf "$d/usr/share/ralie/hypr/motion.conf"
   install -Dm644 config/hypr/binds.conf "$d/usr/share/ralie/hypr/binds.conf"
-  install -Dm644 config/hypr/hypridle.conf "$d/etc/skel/.config/hypr/hypridle.conf"
-  printf '# Ralie defaults live in /usr/share/ralie/hypr/main.conf. Add your overrides below.\nsource = /usr/share/ralie/hypr/main.conf\n' | install -Dm644 /dev/stdin "$d/etc/skel/.config/hypr/hyprland.conf"
-  install -Dm644 config/skel/.config/ralie/windows.conf "$d/etc/skel/.config/ralie/windows.conf"
-  install -Dm644 config/skel/.config/ralie/hypr-theme.conf "$d/etc/skel/.config/ralie/hypr-theme.conf"
+  # /etc/skel: one definition shared with the live ISO home (tools/install-skel.sh): Caelestia shell.json, locked scheme,
+  # pre-set wallpaper, slate GTK/Qt/foot defaults, Hyprland user stub, Brave flags
+  bash tools/install-skel.sh "$d/etc/skel" "$g"
+  # Ralie colour scheme as a first-class caelestia-cli scheme (`caelestia scheme set -n ralie`, light/dark toggle, picker).
+  # caelestia-cli only reads schemes from its own package data dir. Rebuild ralie-desktop when Arch moves to a new Python minor.
+  py=$(python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')
+  python tools/caelestia-scheme.py --txt "$d$py/caelestia/data/schemes"
   install -Dm644 config/bashrc-ralie "$d/usr/share/ralie/bashrc"
   # binaries
   for f in bin/*; do install -Dm755 "$f" "$d/usr/bin/$(basename "$f")"; done
   for f in lib/*; do install -Dm755 "$f" "$d/usr/lib/ralie/$(basename "$f")"; done
-  install -Dm755 tools/build-assets.py "$d/usr/lib/ralie/build-assets.py"; install -Dm644 design/tokens.json "$d/usr/lib/ralie/design/tokens.json"
   # login, boot, lock
   install -Dm644 plymouth/ralie/ralie.plymouth "$d/usr/share/plymouth/themes/ralie/ralie.plymouth"
   install -Dm644 plymouth/ralie/ralie.script "$d/usr/share/plymouth/themes/ralie/ralie.script"
@@ -65,9 +68,6 @@ package() {
   install -Dm644 config/etc/greetd/live.toml "$d/usr/share/ralie/greetd/live.toml"
   install -Dm644 config/etc/greetd-plymouth.conf "$d/usr/lib/systemd/system/greetd.service.d/ralie.conf"
   install -Dm644 config/etc/plymouth-quit-wait.conf "$d/usr/lib/systemd/system/plymouth-quit-wait.service.d/ralie.conf"
-  install -Dm644 config/etc/pam.d/ralie-lock "$d/etc/pam.d/ralie-lock"
-  install -Dm644 config/etc/pam.d/ralie-lock "$d/usr/share/ralie/pam-ralie-lock"
-  install -Dm644 config/etc/pam.d/ralie-lock-fp "$d/etc/pam.d/ralie-lock-fp"
   install -Dm644 config/etc/systemd/memory.conf "$d/etc/systemd/system.conf.d/50-ralie-memory.conf"; install -Dm644 config/etc/systemd/memory.conf "$d/etc/systemd/user.conf.d/50-ralie-memory.conf"
   install -Dm644 config/etc/keyboard.conf "$d/etc/ralie/keyboard.conf"; install -Dm644 config/etc/nvidia.conf "$d/etc/ralie/nvidia.conf"
   # system tuning, power, snapshots, polkit, portals
@@ -88,14 +88,13 @@ package() {
   [ -f snapshot ] && install -Dm644 snapshot "$d/usr/share/ralie/snapshot"
   [ -f repo-url ] && install -Dm644 repo-url "$d/usr/share/ralie/repo-url"
   # desktop entries
-  printf '[Desktop Entry]\nType=Application\nName=Ralie Settings\nExec=ralie-ctl ui settings\nIcon=ralie-logo\nCategories=Settings;\n' | install -Dm644 /dev/stdin "$d/usr/share/applications/ralie-settings.desktop"
   printf '[Desktop Entry]\nType=Application\nName=Install Ralie OS\nExec=sudo -E calamares\nIcon=ralie-logo\nCategories=System;\n' | install -Dm644 /dev/stdin "$d/usr/share/applications/ralie-install.desktop"
   # Brave without Rewards/Wallet/VPN/AI chat/telemetry (managed policy), and native Wayland via brave-bin's flags file
   install -Dm644 config/brave-policies.json "$d/etc/brave/policies/managed/ralie.json"
-  install -Dm644 config/skel/.config/brave-flags.conf "$d/etc/skel/.config/brave-flags.conf"
   # Calamares config + branding
   install -d "$d/etc/calamares/modules" "$d/usr/share/calamares/branding"
   install -m644 calamares/settings.conf "$d/etc/calamares/"; install -m644 calamares/modules/*.conf "$d/etc/calamares/modules/"
   cp -r calamares/branding/ralie "$d/usr/share/calamares/branding/ralie"
   install -Dm644 LICENSE "$d/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 docs/LICENSES.md "$d/usr/share/licenses/$pkgname/THIRD-PARTY.md"
 }

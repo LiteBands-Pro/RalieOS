@@ -2,7 +2,7 @@
 """Static QML checks (a stand-in where qmllint is unavailable; it does NOT type-check).
 Catches: uppercase property/id/signal names, `;` after a grouped-property block, unbalanced braces,
 duplicate ids, unknown component types, `property` names shadowing Item builtins, id used before any declaration.
-Usage: qml-lint.py [dir ...]   (default: shell greeter calamares/branding)   exit 1 on errors."""
+Usage: qml-lint.py [dir ...]   (default: greeter calamares/branding)   exit 1 on errors."""
 import os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KNOWN = set("""Item Rectangle Text Image Row Column Grid Flow Repeater ListView Flickable MouseArea Timer TextInput Canvas Behavior
@@ -62,10 +62,10 @@ def check(path, comps):
     return errs
 
 def main():
-    dirs = sys.argv[1:] or ["shell", "greeter", os.path.join("calamares", "branding", "ralie")]
+    dirs = sys.argv[1:] or ["greeter", os.path.join("calamares", "branding", "ralie")]
     bad = 0; n = 0
     for d in dirs:
-        d = os.path.join(ROOT, d); comps = {f[:-4] for f in os.listdir(d) if f.endswith(".qml")} | {f[:-4] for f in os.listdir(os.path.join(ROOT, "shell")) if f.endswith(".qml")}
+        d = os.path.join(ROOT, d); comps = {f[:-4] for f in os.listdir(d) if f.endswith(".qml")} | {f[:-4] for f in os.listdir(os.path.join(ROOT, "greeter")) if f.endswith(".qml")}
         for f in sorted(os.listdir(d)):
             if not f.endswith(".qml"): continue
             n += 1

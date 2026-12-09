@@ -90,6 +90,19 @@ for e in $AUR_EXTRA; do
   [[ $e =~ ^[a-z0-9@._+-]+:[0-9a-f]{40}$ ]] || die "AUR_EXTRA entries must be name:40-hex-commit (got '$e')"
   AUR_EXTRA_NAMES="$AUR_EXTRA_NAMES ${e%%:*}"
 done
+# Caelestia desktop shell chain (upstream caelestia-dots/shell + cli via the AUR), pinned like AUR_EXTRA, built in order in step 4b
+: "${CAELESTIA_AUR:=}"; : "${QUICKSHELL_COMMIT:=}"; : "${M3SHAPES_COMMIT:=}"
+[ -n "$CAELESTIA_AUR" ] || die "CAELESTIA_AUR is empty in pkg/pin.env (the desktop shell would be missing)"
+CAELESTIA_NAMES=""
+for e in $CAELESTIA_AUR; do
+  [[ $e =~ ^[a-z0-9@._+-]+:[0-9a-f]{40}$ ]] || die "CAELESTIA_AUR entries must be name:40-hex-commit (got '$e')"
+  CAELESTIA_NAMES="$CAELESTIA_NAMES ${e%%:*}"
+done
+for n in caelestia-shell caelestia-cli quickshell-git; do
+  case " $CAELESTIA_NAMES " in *" $n "*) ;; *) die "CAELESTIA_AUR must contain $n" ;; esac
+done
+[[ $QUICKSHELL_COMMIT =~ ^[0-9a-f]{40}$ ]] || die "QUICKSHELL_COMMIT must be a full 40-hex commit (got '$QUICKSHELL_COMMIT')"
+[[ $M3SHAPES_COMMIT =~ ^[0-9a-f]{40}$ ]] || die "M3SHAPES_COMMIT must be a full 40-hex commit (got '$M3SHAPES_COMMIT')"
 
 # --- consistency: Calamares must unpack the exact squashfs mkarchiso will write ----------------------------------
 inst_dir=$(bash -c 'declare -A file_permissions; . iso/profiledef.sh >/dev/null 2>&1; echo "$install_dir"')   # mkarchiso declares the assoc array first
@@ -161,10 +174,13 @@ for try in 1 2 3 4 5; do
   echo "   archive.archlinux.org did not answer (attempt $try/5), retrying in 30 s"; sleep 30
 done
 [ "$synced" = 1 ] || die "could not sync the pinned Arch Archive snapshot (is archive.archlinux.org reachable? re-run later)"
+# everything in packages.x86_64 that is not built into [ralie] must come from the snapshot: fail now, not 40 minutes later in mkarchiso
+snap_missing=()
 for p in $(grep -v '^ralie-\|^calamares' iso/packages.x86_64); do
-  case " $AUR_EXTRA_NAMES " in *" $p "*) continue ;; esac
-  $PAC -Si "$p" >/dev/null 2>&1 || echo "  MISSING in snapshot: $p"
+  case " $AUR_EXTRA_NAMES $CAELESTIA_NAMES " in *" $p "*) continue ;; esac
+  $PAC -Si "$p" >/dev/null 2>&1 || { echo "  MISSING in snapshot: $p"; snap_missing+=("$p"); }
 done
+[ "${#snap_missing[@]}" = 0 ] || die "iso/packages.x86_64 lists packages that are not in core/extra at $ARCHIVE_DATE: ${snap_missing[*]} (move ARCHIVE_DATE or add them to AUR_EXTRA/CAELESTIA_AUR)"
 have=$($PAC -Si hyprland | awk '/^Version/{print $3}')
 case $have in "$HYPRLAND_VER"*) echo "  hyprland $have OK" ;; *) die "hyprland is $have, pin wants $HYPRLAND_VER: adjust ARCHIVE_DATE in pkg/pin.env" ;; esac
 
@@ -256,7 +272,31 @@ build_pkg() {  # $1 = dir containing PKGBUILD; further args go to makechrootpkg 
     fi )
 }
 repo_pkg_args() {  # -I arguments for already-built [ralie] packages (chroot builds do not see the local repo)
-  local n f; for n in "$@"; do for f in "$REPO/$n"-[0-9]*.pkg.tar.zst; do [ -e "$f" ] && printf '%s\n' -I "$f"; done; done
+  # exact pkgname match: strip -pkgver-pkgrel-arch from the file name (a pkgver may start with a letter, e.g. qt6-m3shapes-git r39.32ad9ce)
+  local n f b; for n in "$@"; do for f in "$REPO/$n"-*.pkg.tar.zst; do
+    [ -e "$f" ] || continue
+    b=${f##*/}; b=${b%.pkg.tar.zst}; b=${b%-*}; b=${b%-*}; b=${b%-*}
+    [ "$b" = "$n" ] && printf '%s\n' -I "$f"
+  done; done
+}
+pin_git_source() {  # dir commit : rewrite every unpinned git+ source in a -git PKGBUILD to #commit=<commit> (work copy only)
+  local f=$1/PKGBUILD c=$2
+  [[ $c =~ ^[0-9a-f]{40}$ ]] || die "bad git pin '$c' for $1"
+  sed -i -E "/git\+/{/#(commit|tag|branch)=/!s|(git\+[^\"' )]+)|\1#commit=$c|}" "$f"
+  grep -q "#commit=$c" "$f" || die "could not pin the git source of $f to $c"
+}
+aur_preflight() {  # name dir provided-names... : every (make)depends must be in core/extra (snapshot) or built earlier in this run
+  local name=$1 dir=$2 d; shift 2; local -a miss=()
+  [ -f "$dir/.SRCINFO" ] || { echo "  ($name has no .SRCINFO: dependency preflight skipped)"; return 0; }
+  while IFS= read -r d; do
+    d=${d%%[<>=]*}; [ -n "$d" ] || continue
+    case " $* " in *" $d "*) continue ;; esac
+    $PAC -Sp --noconfirm "$d" >/dev/null 2>&1 || miss+=("$d")
+  done < <(sed -n -E 's/^[[:space:]]*(make)?depends(_x86_64)? = ([^ ]+).*/\3/p' "$dir/.SRCINFO" | sort -u)
+  [ "${#miss[@]}" = 0 ] && return 0
+  echo "ERROR: $name depends on packages that are neither in core/extra at $ARCHIVE_DATE nor built earlier: ${miss[*]}" >&2
+  echo "       Add each one (in build order, BEFORE $name) to CAELESTIA_AUR in pkg/pin.env as name:<reviewed 40-hex AUR commit>, or move ARCHIVE_DATE." >&2
+  exit 1
 }
 aur_checkout() {  # name commit dest : pinned, verified clone
   local name=$1 commit=$2 dest=$3 try
@@ -277,23 +317,44 @@ echo "==> 3b/6 wallpaper photos (public domain / CC0 from Wikimedia Commons; off
 RALIE_WALLPAPER_FALLBACK=${RALIE_WALLPAPER_FALLBACK:-auto} python3 tools/fetch_wallpapers.py \
   || die "wallpapers incomplete even with fallback (RALIE_WALLPAPER_FALLBACK=never?). See wallpapers/README.md"
 
-echo "==> 4/6 build packages: ralie-keyring, ralie-hyprbars, ralie-desktop, calamares (AUR, pinned)"
-PK=$B/pkgsrc; rm -rf "$PK"; mkdir -p "$PK"; cp -r pkg/ralie-keyring pkg/ralie-hyprbars pkg/ralie-desktop "$PK/"
+echo "==> 4/6 build packages: ralie-keyring, Caelestia shell chain (AUR, pinned), ralie-desktop, calamares (AUR, pinned)"
+PK=$B/pkgsrc; rm -rf "$PK"; mkdir -p "$PK"; cp -r pkg/ralie-keyring pkg/ralie-desktop "$PK/"
 cp "$B/ralie.gpg" "$B/ralie-trusted" "$PK/ralie-keyring/"
 build_pkg "$PK/ralie-keyring"
-# stamp the exact Hyprland version found in the snapshot + the pinned commit into the hyprbars PKGBUILD (work copy only)
-sed -i "s|^_hlver=.*|_hlver=${have%%-*}|; s|^_commit=.*|_commit=$HYPRBARS_COMMIT|" "$PK/ralie-hyprbars/PKGBUILD"
-build_pkg "$PK/ralie-hyprbars"
+
+echo "==> 4b/6 upstream Caelestia shell + cli (caelestia-dots, GPL-3.0) and their AUR dependencies, in order"
+# Built as $BUILD_USER inside the clean chroot of the pinned snapshot (makechrootpkg runs makepkg -s there), so quickshell and
+# the QML plugins link against exactly the Qt the ISO installs. Each package gets every earlier one via -I; all land in the signed [ralie].
+CAEL_BUILT=""; CAEL_IARGS=()
+for e in $CAELESTIA_AUR; do
+  n=${e%%:*}; c=${e##*:}
+  if $PAC -Si "$n" >/dev/null 2>&1; then echo "  $n: provided by core/extra at $ARCHIVE_DATE, using the official package"; continue; fi
+  echo "  AUR $n @ $c"
+  aur_checkout "$n" "$c" "$B/aur-$n"
+  case $n in
+    quickshell-git)   pin_git_source "$B/aur-$n" "$QUICKSHELL_COMMIT" ;;
+    qt6-m3shapes-git) pin_git_source "$B/aur-$n" "$M3SHAPES_COMMIT" ;;
+  esac
+  grep -E '^[[:space:]]*(pkgver|depends|makedepends) ' "$B/aur-$n/.SRCINFO" 2>/dev/null | sed 's/^[[:space:]]*/    /' || true
+  # shellcheck disable=SC2086  # intentional word split of the name lists
+  aur_preflight "$n" "$B/aur-$n" $CAELESTIA_NAMES
+  build_pkg "$B/aur-$n" ${CAEL_IARGS[@]+"${CAEL_IARGS[@]}"}
+  while IFS= read -r l; do CAEL_IARGS+=("$l"); done < <(repo_pkg_args "$n")
+  CAEL_BUILT="$CAEL_BUILT $n"
+done
+for n in caelestia-shell caelestia-cli quickshell-git; do
+  case " $CAEL_BUILT " in *" $n "*) ;; *) $PAC -Si "$n" >/dev/null 2>&1 || die "$n was neither built nor found in the snapshot" ;; esac
+done
 # staged copy of the tree with the build-time URL substituted (the git tree keeps @RALIE_URL@)
 STAGE=$B/stage; rm -rf "$STAGE"; mkdir -p "$STAGE"
 tar --exclude=./build --exclude=./out --exclude=./.git -cf - . | tar -xf - -C "$STAGE"
 sed -i "s|@RALIE_URL@|$RALIE_URL|g" "$STAGE/calamares/branding/ralie/branding.desc" "$STAGE/iso/airootfs/etc/os-release"
 tar -czf "$PK/ralie-desktop/ralie-src.tar.gz" --transform 's,^\.,ralie-os,' -C "$STAGE" .
-# ralie-desktop depends on the two packages above: they only exist in the local repo, so hand them to the chroot explicitly
-mapfile -t IARGS < <(repo_pkg_args ralie-keyring ralie-hyprbars)
-build_pkg "$PK/ralie-desktop" "${IARGS[@]}"
+# ralie-desktop depends on ralie-keyring and the Caelestia shell: they only exist in the local repo, so hand them to the chroot explicitly
+mapfile -t IARGS < <(repo_pkg_args ralie-keyring)
+build_pkg "$PK/ralie-desktop" "${IARGS[@]}" ${CAEL_IARGS[@]+"${CAEL_IARGS[@]}"}
 # AUR packages: pinned to reviewed commits; PKGBUILD facts are shown so they can be reviewed before first use
-PROVIDED="ralie-keyring ralie-hyprbars ralie-desktop$AUR_EXTRA_NAMES"
+PROVIDED="ralie-keyring ralie-desktop$AUR_EXTRA_NAMES$CAELESTIA_NAMES"
 EXTRA_IARGS=()
 for e in $AUR_EXTRA; do
   n=${e%%:*}; c=${e##*:}
@@ -344,20 +405,41 @@ echo 'ralie:x:1000:1000::/home/ralie:/bin/bash' >> "$A/etc/passwd"
 echo 'ralie:x:1000:' >> "$A/etc/group"; echo 'ralie::14871::::::' >> "$A/etc/shadow"
 echo 'ralie:!::' >> "$A/etc/gshadow"
 awk -F: -v OFS=: 'BEGIN{n=split("wheel video audio input lp storage network",g," ");for(i=1;i<=n;i++)w[g[i]]=1} ($1 in w){$4=($4==""?"ralie":$4",ralie")} {print}' "$A/etc/group" > "$A/etc/group.new" && mv "$A/etc/group.new" "$A/etc/group"
-# live home from skel (+ installer shortcut pinned, first-run skipped)
-mkdir -p "$A/home/ralie"; cp -r config/skel/. "$A/home/ralie/"
-mkdir -p "$A/home/ralie/.config/hypr"
-printf 'source = /usr/share/ralie/hypr/main.conf\n' > "$A/home/ralie/.config/hypr/hyprland.conf"; cp config/hypr/hypridle.conf "$A/home/ralie/.config/hypr/"
-printf '{"firstRunDone": true, "autoLock": false, "pinned": "ralie-install,brave-browser,foot,thunar,mousepad,mpv,ralie-settings"}\n' > "$A/home/ralie/.config/ralie/settings.json"
-# live session only: the passwordless live user must be able to unlock (pam_unix refuses empty passwords without nullok). ralie-postinstall restores the strict file.
-mkdir -p "$A/etc/pam.d"
-printf '#%%PAM-1.0\nauth     required  pam_unix.so try_first_pass nullok\naccount  required  pam_unix.so\n' > "$A/etc/pam.d/ralie-lock"
+# live home = exactly what /etc/skel gets on an installed system (same script the ralie-desktop package runs), so upstream Caelestia
+# starts on the live ISO with the locked Ralie scheme, the pre-set wallpaper and shell.json. mkarchiso copies this overlay BEFORE pacstrap,
+# so /etc/skel cannot simply be copied here.
+python3 tools/build-assets.py "$B/assets" >/dev/null || die "asset generation failed"
+bash tools/install-skel.sh "$A/home/ralie" "$B/assets" || die "live home: tools/install-skel.sh failed"
+# live-only shell.json tweaks: installer first in the launcher favourites, no idle auto-lock (the live user has no password)
+python3 - "$A/home/ralie/.config/caelestia/shell.json" <<'PYEOF' || die "live shell.json patch failed"
+import json, sys
+p = sys.argv[1]; c = json.load(open(p))
+c.setdefault("launcher", {})["favouriteApps"] = ["ralie-install"] + [a for a in c["launcher"].get("favouriteApps", []) if a != "ralie-install"]
+c.setdefault("general", {}).setdefault("idle", {})["timeouts"] = [{"timeout": 600, "idleAction": "dpms off", "returnAction": "dpms on"}]
+c["general"]["idle"]["lockBeforeSleep"] = False
+open(p, "w").write(json.dumps(c, indent=4) + "\n")
+PYEOF
+grep -q 'exec-once = caelestia shell -d' config/hypr/hyprland.conf || die "config/hypr/hyprland.conf does not start the Caelestia shell"
+[ -s "$A/home/ralie/.local/state/caelestia/scheme.json" ] && [ -s "$A/home/ralie/.local/state/caelestia/wallpaper/path.txt" ] || die "live home lacks the seeded Caelestia state"
+# lock screen = Caelestia's (its own PAM stack in /etc/xdg/quickshell/caelestia/assets/pam.d, nullok upstream): nothing to patch for the live user
 chown -R 1000:1000 "$A/home/ralie"     # live user must be able to write ~/.config (mkarchiso keeps numeric owners)
 # services: system + user (symlinks resolve once packages are installed)
 S=$A/etc/systemd/system; mkdir -p "$S/multi-user.target.wants" "$S/sockets.target.wants" "$A/etc/systemd/user/sockets.target.wants" "$A/etc/systemd/user/default.target.wants"
-for u in NetworkManager bluetooth power-profiles-daemon ralie-power nftables; do ln -sf "/usr/lib/systemd/system/$u.service" "$S/multi-user.target.wants/$u.service"; done
+# stripped base: no bluetooth (bluez installed, user can enable it), no cups, avahi/ModemManager masked (also inherited by installs,
+# Calamares unpacks this tree). Keep in sync with calamares/modules/services-systemd.conf and docs/RAM.md.
+for u in NetworkManager power-profiles-daemon ralie-power nftables; do ln -sf "/usr/lib/systemd/system/$u.service" "$S/multi-user.target.wants/$u.service"; done
+# DNS: releng ships /etc/resolv.conf -> ../run/systemd/resolve/stub-resolv.conf, but the line above that wipes releng's etc/systemd/system also drops its
+# systemd-resolved enablement, so that symlink dangles (Brave: ERR_NAME_NOT_RESOLVED). Drop the symlink, mask resolved, and let NetworkManager own a plain
+# /etc/resolv.conf (iso/airootfs/etc/NetworkManager/conf.d/dns.conf: dns=default). Calamares unpacks this image, so the installed system inherits it.
+rm -f "$A/etc/resolv.conf"; ln -sf /dev/null "$S/systemd-resolved.service"
+mkdir -p "$A/etc/NetworkManager/conf.d"; printf '# Ralie OS: NetworkManager writes /etc/resolv.conf itself (plain file). systemd-resolved is masked, so no stub-resolv.conf symlink is needed.\n[main]\ndns=default\n' > "$A/etc/NetworkManager/conf.d/dns.conf"
+[ ! -L "$A/etc/resolv.conf" ] || die "/etc/resolv.conf is still a symlink in the image"
+grep -qx 'dns=default' "$A/etc/NetworkManager/conf.d/dns.conf" || die "NetworkManager dns.conf missing"
+[ "$(readlink "$S/systemd-resolved.service")" = /dev/null ] || die "systemd-resolved is not masked"
+[ -L "$S/multi-user.target.wants/NetworkManager.service" ] || die "NetworkManager.service is not enabled"
 ln -sf /etc/systemd/system/pacman-init.service "$S/multi-user.target.wants/pacman-init.service"   # keyring init on live boot (unit shipped in iso/airootfs)
-ln -sf /usr/lib/systemd/system/cups.socket "$S/sockets.target.wants/cups.socket"
+for u in avahi-daemon.service avahi-daemon.socket ModemManager.service cups.service cups.socket cups.path; do ln -sf /dev/null "$S/$u"; done
+for u in bluetooth cups; do [ ! -e "$S/multi-user.target.wants/$u.service" ] && [ ! -e "$S/sockets.target.wants/$u.socket" ] || die "$u is enabled in the live image"; done
 ln -sfn /usr/lib/systemd/system/graphical.target "$S/default.target"; ln -sfn /usr/lib/systemd/system/greetd.service "$S/display-manager.service"
 # boot must reach graphical.target through greetd, and greetd must never wait for plymouth-quit-wait (that was the "no limit" hang)
 [ "$(readlink "$S/default.target")" = /usr/lib/systemd/system/graphical.target ] || die "default.target is not graphical.target"
@@ -372,7 +454,6 @@ ln -sf /usr/lib/systemd/user/wireplumber.service "$A/etc/systemd/user/default.ta
 # boot entries: branding, RAM-light live overlay, quiet
 # boot menus (syslinux, systemd-boot, grub): no Arch name or logo anywhere. releng also has "MENU TITLE Arch Linux" in files that do not say
 # "install medium", and a splash.png carrying the Arch logo: rename every boot-menu text file, swap the splash for the flat navy one.
-python3 tools/build-assets.py "$B/assets" >/dev/null || die "asset generation failed"
 cp "$B/assets/syslinux/splash.png" "$PROFILE/syslinux/splash.png"
 boot_dirs=(); for d in syslinux efiboot grub; do [ -d "$PROFILE/$d" ] && boot_dirs+=("$PROFILE/$d"); done
 grep -rIl 'Arch Linux' "${boot_dirs[@]}" 2>/dev/null | xargs -r sed -i 's/Arch Linux install medium/Ralie OS (Try or Install)/g; s/Arch Linux/Ralie OS/g'

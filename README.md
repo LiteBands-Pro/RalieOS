@@ -6,13 +6,13 @@
 ### *Light as air.*
 
 **A flat, fast, secure-by-default Arch Linux desktop.**<br>
-Hyprland · Quickshell · Calamares · Btrfs time-travel
+Hyprland · Caelestia shell · Calamares · Btrfs time-travel
 
 ![status](https://img.shields.io/badge/live%20session-booted%20%E2%9C%94-brightgreen)
 ![installer](https://img.shields.io/badge/installer-hardening%20in%20progress-orange)
 ![base](https://img.shields.io/badge/base-Arch%20Linux-1793D1?logo=archlinux&logoColor=white)
 ![compositor](https://img.shields.io/badge/compositor-Hyprland-58E1FF)
-![shell](https://img.shields.io/badge/shell-Quickshell-6FBEE9)
+![shell](https://img.shields.io/badge/shell-Caelestia%20(upstream)-38BDF8)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
 <img src="docs/screenshots/desktop.png" alt="Ralie OS desktop" width="100%">
@@ -35,10 +35,11 @@ Hyprland · Quickshell · Calamares · Btrfs time-travel
 
 | | |
 |---|---|
-| 🪶 **Light** | Quickshell QML shell, zram, `vfr` rendering, RAM-friendly live overlay ([docs/RAM.md](docs/RAM.md)) |
-| 🎨 **One design system** | A single token file drives GTK, Qt, foot, Plymouth, GRUB and Calamares. 8 accents × light/dark, WCAG-checked |
-| 🧭 **Snap everywhere** | Drag-to-edge snap assist, layout picker, window switcher, overview, hot corner, dock |
-| 🔎 **One launcher** | Apps, windows, calculator, unit converter, clipboard and quick settings in a single palette |
+| 🪶 **Light** | Built for 4–6 GB PCs: idle budget ≤ 1.2 GB with the full shell, zram (½ RAM, zstd), no blur/shadows, stripped services ([docs/RAM.md](docs/RAM.md)) |
+| 🐚 **Caelestia shell** | The real upstream [caelestia-dots/shell](https://github.com/caelestia-dots/shell) + [cli](https://github.com/caelestia-dots/cli), unmodified, locked to the Ralie slate/cyan scheme, working out of the box on the live ISO |
+| 🎨 **One look** | Slate `#0f172a` / cards `#1e293b` / cyan `#38bdf8` across Caelestia, Hyprland borders, GTK, Qt and foot; tokens drive Plymouth, GRUB and Calamares |
+| 🧭 **Auto-tiling** | Native Hyprland `dwindle`: every window tiles, no global float rules, 1 px cyan focus border |
+| 🔎 **Launcher, dashboard, sidebar** | Caelestia launcher (apps, calculator via libqalculate, wallpapers, schemes), dashboard, notifications, OSD, lock screen |
 | ⚡ **Instant terminal** | New terminals greet you with `ralie-fetch`: system info in ~3 ms, no extra processes |
 | 🛡️ **Secure by default** | Locked root, signed `[ralie]` repo, default-drop firewall, hardened sysctl, plain-text UI, polkit-gated camera and modules |
 | ⏪ **Undo anything** | snapper + snap-pac + grub-btrfs: *Restore previous state* right in the boot menu |
@@ -52,7 +53,7 @@ Hyprland · Quickshell · Calamares · Btrfs time-travel
 |---|---|---|
 | <img src="docs/screenshots/launcher.png" alt="Launcher"> | <img src="docs/screenshots/quick-settings.png" alt="Quick settings"> | <img src="docs/screenshots/notifications.png" alt="Notifications"> |
 
-<sub>Captured from a running Ralie live session.</sub>
+<sub>Captured from a running Ralie live session (previous custom shell; new screenshots with Caelestia pending).</sub>
 
 </div>
 
@@ -62,14 +63,15 @@ Hyprland · Quickshell · Calamares · Btrfs time-travel
 
 | Keys | Action | Keys | Action |
 |---|---|---|---|
-| `Super` + `Space` | Launcher | `Super` + `Tab` | Overview |
-| `Alt` + `Tab` | Window switcher | `Super` + `G` | Layout picker |
-| `Super` + `←` `→` `↑` | Snap left, right, max | `Super` + `↓` | Restore size |
-| `Super` + `M` | Minimize (`+Shift` restores) | `Super` + `Q` | Close window |
-| `Super` + `L` | Lock | `Super` + `,` / `N` | Quick settings / notifications |
+| `Super` + `Space` | Launcher | `Super` + `A` | All panels |
+| `Super` + `D` | Dashboard | `Super` + `N` | Sidebar / notifications |
+| `Super` + arrows | Move focus (`+Shift` moves window) | `Super` + `J` | Flip tile split |
+| `Super` + `F` | Maximize (`F11` fullscreen) | `Super` + `Q` | Close window |
+| `Super` + `L` | Lock | `Super` + `Esc` | Session / power menu |
 | `Super` + `Enter` | Terminal | `Super` + `E` | Files |
-| `Super` + `Shift` + `R` | Screen record | `Print` | Screenshot to clipboard |
-| `Super` + `F10` | Game mode | `Alt` + drag | Move (left) / resize (right) |
+| `Super` + `Shift` + `S` / `Print` | Screenshot | `Super` + `Shift` + `R` | Screen record |
+| `Super` + `Shift` + `V` | Clipboard history | `Super` + `F10` | Game mode |
+| `Super` + `,` | Caelestia settings | `Alt` + drag | Move (left) / resize (right) |
 
 ## 📦 Releases (built by GitHub Actions)
 
@@ -140,9 +142,9 @@ sudo ralie-update --snapshot 2026/11/01  # adopt a newer tested set (YYYY/MM/DD,
 ## 🗺️ Layout
 
 ```
-shell/      Quickshell QML (bar, dock, launcher, settings, lock)   greeter/   login screen
-bin/ lib/   helpers and daemons (ralie-ctl, -snap, -theme, -update, -power, -postinstall…)
-config/     Hyprland, system, polkit, firewall, skel               design/    tokens + brand
+greeter/    login screen (Quickshell QML)                        design/    tokens + brand
+bin/ lib/   helpers and daemons (ralie-session, -update, -power, -gamemode, -postinstall…)
+config/     Hyprland, system, polkit, firewall, skel (Caelestia shell.json + seeded scheme/wallpaper)
 iso/        archiso profile                                        calamares/ installer config + branding
 pkg/        PKGBUILDs + pin.env                                    docker/    build container
 plymouth/ grub/ wallpapers/ tools/ tests/ scripts/ docs/
@@ -156,4 +158,14 @@ Public-domain / CC0 photographs fetched at build time (none committed): [`wallpa
 
 [BUILDING](docs/BUILDING.md) · [CHANGES](docs/CHANGES.md) · [BOOT-CHECKLIST](docs/BOOT-CHECKLIST.md) · [VERIFY](docs/VERIFY.md) · [HARDWARE](docs/HARDWARE.md) · [RAM](docs/RAM.md) · [LICENSES](docs/LICENSES.md)
 
-<div align="center"><sub>MIT licensed</sub></div>
+## 🙏 Credits & licenses
+
+Ralie OS's own code is MIT. The desktop shell is **not** ours: Ralie OS ships, unmodified, the upstream
+**[caelestia-dots/shell](https://github.com/caelestia-dots/shell)** (Caelestia shell) and
+**[caelestia-dots/cli](https://github.com/caelestia-dots/cli)** (caelestia CLI), both © the Caelestia contributors and licensed
+**GPL-3.0**. They are built from their AUR packages at pinned commits (`pkg/pin.env`) and installed as separate packages with their
+own license files (`/usr/share/licenses/caelestia-shell`, `/usr/share/licenses/caelestia-cli`); their source is available from the
+upstream repositories above. Ralie OS only adds configuration (`shell.json`), a colour scheme and Hyprland bindings, which are its own
+work. Quickshell (LGPL-3.0) and m3shapes are likewise upstream. Full list: [docs/LICENSES.md](docs/LICENSES.md).
+
+<div align="center"><sub>Ralie OS: MIT · Caelestia shell/cli: GPL-3.0 (upstream)</sub></div>

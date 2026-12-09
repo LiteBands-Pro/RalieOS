@@ -14,7 +14,7 @@ permissions:
 jobs:
   iso:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 200              # + Caelestia chain from the AUR: quickshell-git, caelestia-shell plugin and python-materialyoucolor compile from source
     steps:
       - uses: actions/checkout@v4
       - name: Free disk space (chroots + airootfs + squashfs + ISO need ~15 GB)
@@ -55,7 +55,7 @@ jobs:
       - name: Prepare release files (checksums, split if over 2 GiB)
         if: steps.rel.outcome == 'success'
         env: { RELEASE_TAG: "${{ steps.rel.outputs.tag }}" }
-        run: ./scripts/release-assets.sh out
+        run: bash ./scripts/release-assets.sh out
       - name: Publish GitHub Release
         if: steps.rel.outcome == 'success'
         env:
