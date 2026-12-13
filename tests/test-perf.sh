@@ -6,8 +6,8 @@ ok() { printf '  ok   %s\n' "$1"; }; bad() { printf '  FAIL %s\n' "$1"; fail=1; 
 chk() { if (eval "$2") >/dev/null 2>&1; then ok "$1"; else bad "$1"; fi; }
 K=iso/packages.x86_64; S=config/etc/sysctl-ralie.conf
 chk "ISO ships linux-zen + headers + dkms, not linux, not PPD/ananicy" 'grep -qx linux-zen $K && grep -qx linux-zen-headers $K && grep -qx dkms $K && ! grep -qx linux $K && ! grep -qxE "power-profiles-daemon|ananicy-cpp" $K && ! grep -v "^#" pkg/ralie-desktop/PKGBUILD | grep -qE "power-profiles-daemon|ananicy-cpp"'
-chk "gaming runtime in packages" 'for p in scx-scheds gamemode lib32-gamemode gamescope mangohud lib32-mangohud earlyoom linux-firmware sof-firmware game-devices-udev; do grep -qx $p $K || exit 1; done'
-chk "PKGBUILD depends carry the gaming runtime" 'for p in linux-zen-headers scx-scheds gamemode lib32-gamemode gamescope mangohud lib32-mangohud earlyoom game-devices-udev dkms; do grep -qw -- $p pkg/ralie-desktop/PKGBUILD || exit 1; done'
+chk "gaming runtime in packages" 'for p in scx-scheds gamemode lib32-gamemode gamescope mangohud lib32-mangohud earlyoom linux-firmware sof-firmware; do grep -qx $p $K || exit 1; done'
+chk "PKGBUILD depends carry the gaming runtime" 'for p in linux-zen-headers scx-scheds gamemode lib32-gamemode gamescope mangohud lib32-mangohud earlyoom dkms; do grep -qw -- $p pkg/ralie-desktop/PKGBUILD || exit 1; done'
 chk "[multilib] in the pinned ISO pacman.conf" 'grep -q "^\[multilib\]" iso/pacman.conf.in'
 chk "ARCHIVE_DATE pin untouched" 'grep -qx "ARCHIVE_DATE=2026/05/01" pkg/pin.env'
 chk "kernel cmdline preempt=full threadirqs (calamares + postinstall)" 'grep -q "preempt=full" calamares/modules/grubcfg.conf && grep -q threadirqs calamares/modules/grubcfg.conf && grep -q "preempt=full threadirqs" lib/ralie-postinstall'

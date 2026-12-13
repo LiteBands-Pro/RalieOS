@@ -5,10 +5,11 @@ borders, `motion.conf` (animations) and the greeter are unchanged (`tests/test-p
 
 - Kernel: `linux-zen` + `linux-zen-headers` + `dkms` from the pinned archive (no compile). `build.sh` renames releng's preset and boot entries to `vmlinuz-linux-zen`
   and fails if one is missed; Calamares/`ralie-kernel-copy`/`ralie-postinstall` use the zen file names. Cmdline `preempt=full threadirqs`.
-- Packages: `scx-scheds gamemode lib32-gamemode gamescope mangohud lib32-mangohud earlyoom game-devices-udev` (+ lib32 Mesa/Vulkan/VA-API). `[multilib]` added to the pinned
+- Packages: `scx-scheds gamemode lib32-gamemode gamescope mangohud lib32-mangohud earlyoom` (+ lib32 Mesa/Vulkan/VA-API). `[multilib]` added to the pinned
   ISO repo config and enabled on installs. `power-profiles-daemon` REMOVED (conflicts with gamemode/scx); no `ananicy-cpp`.
 - `lib/ralie-gamemode`: suspends background apps, compact + slab reclaim, THP always, scx_lavd/scx_bpfland, Intel/AMD GPU clocks; traps + watcher + `ralie-gamemode.service` stop hook undo it.
   It no longer sets `vm.swappiness = 10` (zram needs it at 180). `lib/ralie-ramguard` + timer, `earlyoom` config, `config/etc/gamemode.ini`.
+- Not shipped: `game-devices-udev` (AUR-only, signed git source: no AUR builds in this pipeline) and `libva-mesa-driver` / `lib32-libva-mesa-driver` (merged into `mesa`; VA-API for AMD comes with it).
 - `lib/ralie-gpu-setup`: PCI-vendor driver sets (Calamares post step, retried on first boot when offline); `ralie-nvidia` now uses `nvidia-dkms`.
 - zram `ram` / lz4 / prio 200; sysctl set per spec; Mesa shader cache 4 GB; ntsync + I/O scheduler udev rules; initramfs `zstd -1`; wait-online masked; `GRUB_TIMEOUT=1` hidden.
 - Hyprland: only `allow_tearing = true`, `render:direct_scanout = 2`, and an `immediate` rule for fullscreen windows (0.53+ `windowrule ... match:` syntax, not `windowrulev2`).

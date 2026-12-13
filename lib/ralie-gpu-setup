@@ -2,7 +2,7 @@
 # ralie-gpu-setup [--pending]: install the graphics stack that matches the PCI GPU(s) (Calamares shellprocess@post via ralie-postinstall,
 # and `sudo ralie-gpu-setup` any time). Vendor ids from sysfs (class 0x03xxxx), not lspci, so it also works in the installer chroot.
 #   Intel  8086: mesa lib32-mesa vulkan-intel lib32-vulkan-intel intel-media-driver libva-intel-driver (HD 4600 / Haswell VA-API)
-#   AMD    1002: mesa lib32-mesa vulkan-radeon lib32-vulkan-radeon libva-mesa-driver lib32-libva-mesa-driver
+#   AMD    1002: mesa lib32-mesa vulkan-radeon lib32-vulkan-radeon
 #   NVIDIA 10de: nvidia-dkms nvidia-utils lib32-nvidia-utils nvidia-settings + nvidia_drm.modeset=1 nvidia_drm.fbdev=1 (Turing and newer;
 #                older cards keep nouveau). Needs linux-zen-headers + dkms (both in the image).
 # Offline? The package list is parked in /var/lib/ralie/gpu-packages and ralie-gpu-setup.service retries until it works.
@@ -21,7 +21,7 @@ pkgs=""; nvidia=0
 for v in $vendors; do
   case $v in
     8086) pkgs="$pkgs mesa lib32-mesa vulkan-intel lib32-vulkan-intel intel-media-driver libva-intel-driver" ;;
-    1002) pkgs="$pkgs mesa lib32-mesa vulkan-radeon lib32-vulkan-radeon libva-mesa-driver lib32-libva-mesa-driver" ;;
+    1002) pkgs="$pkgs mesa lib32-mesa vulkan-radeon lib32-vulkan-radeon" ;;
     10de) # proprietary driver only for Turing+ (same rule as ralie-nvidia); name check needs lspci, else assume yes only when lspci is missing
           if command -v lspci >/dev/null 2>&1 && ! lspci -nn | grep -i nvidia | grep -Ei 'VGA|3D' | grep -Eiq 'RTX|GTX 16|TU1[0-9]{2}|GA[0-9]{3}|AD[0-9]{3}|GB[0-9]{3}|GH[0-9]{3}'; then
             echo "NVIDIA GPU is pre-Turing: keeping nouveau"

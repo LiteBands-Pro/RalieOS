@@ -88,7 +88,4 @@ gamescope
 mangohud
 lib32-mangohud
 earlyoom
-game-devices-udev
 libva-intel-driver
-libva-mesa-driver
-lib32-libva-mesa-driver

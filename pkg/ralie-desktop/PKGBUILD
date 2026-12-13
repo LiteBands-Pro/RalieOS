@@ -14,7 +14,7 @@ depends=(hyprland ralie-keyring caelestia-shell caelestia-cli quickshell-git nft
   xorg-xwayland xdg-desktop-portal-hyprland xdg-desktop-portal-gtk dconf gsettings-desktop-schemas
   qt6ct qt6-wayland gtk3 gtk4 papirus-icon-theme inter-font ttf-jetbrains-mono
   foot thunar gvfs mousepad mpv imv pavucontrol nwg-displays fprintd
-  linux-zen linux-zen-headers dkms linux-firmware sof-firmware scx-scheds gamemode lib32-gamemode gamescope mangohud lib32-mangohud earlyoom game-devices-udev)
+  linux-zen linux-zen-headers dkms linux-firmware sof-firmware scx-scheds gamemode lib32-gamemode gamescope mangohud lib32-mangohud earlyoom)
 # no power-profiles-daemon and no ananicy-cpp on purpose: they fight gamemode / ralie-gamemode / sched_ext (scx_*) over CPU policy and priorities
 # not here on purpose: cups/system-config-printer, avahi, ModemManager (stripped base; see docs/RAM.md). bluez is installed, bluetooth.service is off.
 # brave-bin (AUR) is NOT a dependency here: chroot builds only see core/extra, so the build could not resolve it. The ISO installs it from the [ralie] repo (iso/packages.x86_64).
