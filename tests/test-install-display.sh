@@ -19,7 +19,7 @@ mk bootmnt/ralie/x86_64/airootfs.sfs; echo "quiet archisobasedir=ralie archisola
 chk "custom archisobasedir from the kernel command line" '[ "$(img)" = "$t/run/bootmnt/ralie/x86_64/airootfs.sfs" ]'
 mk bootmnt/weird/x86_64/airootfs.erofs
 chk "find fallback, erofs image" '[ "$(img)" = "$t/run/bootmnt/weird/x86_64/airootfs.erofs" ]'
-mk bootmnt/arch/boot/x86_64/vmlinuz-linux
+mk bootmnt/arch/boot/x86_64/vmlinuz-linux-zen
 chk "no image -> non-zero exit" '! img'
 cat > "$t/fakeid" <<'X'
 #!/bin/sh

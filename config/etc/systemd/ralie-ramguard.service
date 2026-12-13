@@ -1,0 +1,11 @@
+[Unit]
+Description=Ralie RAM guard (compact memory + pause idle browsers when RAM is low)
+Documentation=file:///usr/lib/ralie/ralie-ramguard
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/ralie/ralie-ramguard tick
+# whatever a tick stopped is always resumed when the unit is stopped / the system goes down
+ExecStopPost=/usr/lib/ralie/ralie-ramguard resume
+Nice=19
+IOSchedulingClass=idle
+MemoryMax=32M

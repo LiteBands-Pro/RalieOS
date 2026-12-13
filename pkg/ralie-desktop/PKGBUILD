@@ -10,15 +10,17 @@ license=(MIT)
 # provided name "quickshell") keeps pacman from pulling [extra]/quickshell, which conflicts with it.
 depends=(hyprland ralie-keyring caelestia-shell caelestia-cli quickshell-git nftables hyprpolkitagent greetd cage plymouth
   pipewire pipewire-pulse wireplumber networkmanager bluez bluez-utils polkit
-  power-profiles-daemon upower brightnessctl jq socat wl-clipboard grim slurp libnotify psmisc iw pciutils
+  upower brightnessctl jq socat wl-clipboard grim slurp libnotify psmisc iw pciutils
   xorg-xwayland xdg-desktop-portal-hyprland xdg-desktop-portal-gtk dconf gsettings-desktop-schemas
   qt6ct qt6-wayland gtk3 gtk4 papirus-icon-theme inter-font ttf-jetbrains-mono
-  foot thunar gvfs mousepad mpv imv pavucontrol nwg-displays fprintd)
+  foot thunar gvfs mousepad mpv imv pavucontrol nwg-displays fprintd
+  linux-zen linux-zen-headers dkms linux-firmware sof-firmware scx-scheds gamemode lib32-gamemode gamescope mangohud lib32-mangohud earlyoom game-devices-udev)
+# no power-profiles-daemon and no ananicy-cpp on purpose: they fight gamemode / ralie-gamemode / sched_ext (scx_*) over CPU policy and priorities
 # not here on purpose: cups/system-config-printer, avahi, ModemManager (stripped base; see docs/RAM.md). bluez is installed, bluetooth.service is off.
 # brave-bin (AUR) is NOT a dependency here: chroot builds only see core/extra, so the build could not resolve it. The ISO installs it from the [ralie] repo (iso/packages.x86_64).
 makedepends=(python)
 backup=(etc/ralie/keyboard.conf etc/ralie/nvidia.conf
-  etc/systemd/system.conf.d/50-ralie-memory.conf etc/systemd/user.conf.d/50-ralie-memory.conf etc/systemd/zram-generator.conf etc/brave/policies/managed/ralie.json)
+  etc/systemd/system.conf.d/50-ralie-memory.conf etc/systemd/user.conf.d/50-ralie-memory.conf etc/systemd/zram-generator.conf etc/ralie/background-apps.conf etc/ralie/earlyoom.conf etc/gamemode.ini etc/brave/policies/managed/ralie.json)
 source=(ralie-src.tar.gz)
 sha256sums=(SKIP)
 build() { cd ralie-os && python tools/build-assets.py "$srcdir/gen"; }
@@ -82,6 +84,18 @@ package() {
   install -Dm644 config/etc/systemd/ralie-grub-rename.path "$d/usr/lib/systemd/system/ralie-grub-rename.path"
   install -Dm644 config/etc/systemd/ralie-grub-rename.service "$d/usr/lib/systemd/system/ralie-grub-rename.service"
   install -Dm644 config/etc/udev/60-ralie-power.rules "$d/usr/lib/udev/rules.d/60-ralie-power.rules"
+  install -Dm644 config/etc/udev/50-ntsync.rules "$d/etc/udev/rules.d/50-ntsync.rules"
+  install -Dm644 config/etc/udev/60-ioschedulers.rules "$d/usr/lib/udev/rules.d/60-ioschedulers.rules"
+  # RAM guard (system timer, nothing resident between ticks), game-mode unit, earlyoom settings, gamemoded hooks, GPU retry
+  install -Dm644 config/etc/systemd/ralie-ramguard.service "$d/usr/lib/systemd/system/ralie-ramguard.service"
+  install -Dm644 config/etc/systemd/ralie-ramguard.timer "$d/usr/lib/systemd/system/ralie-ramguard.timer"
+  install -Dm644 config/etc/systemd/ralie-gamemode.service "$d/usr/lib/systemd/system/ralie-gamemode.service"
+  install -Dm644 config/etc/systemd/ralie-gpu-setup.service "$d/usr/lib/systemd/system/ralie-gpu-setup.service"
+  install -Dm644 config/etc/systemd/earlyoom-dropin.conf "$d/usr/lib/systemd/system/earlyoom.service.d/ralie.conf"
+  install -Dm644 config/etc/earlyoom.conf "$d/etc/ralie/earlyoom.conf"
+  install -Dm644 config/etc/background-apps.conf "$d/etc/ralie/background-apps.conf"
+  install -Dm644 config/etc/gamemode.ini "$d/etc/gamemode.ini"
+  install -Dm644 config/etc/environment-ralie.conf "$d/etc/environment.d/50-ralie-gaming.conf"
   install -Dm644 config/etc/org.ralie.policy "$d/usr/share/polkit-1/actions/org.ralie.policy"
   # hyprland owns /usr/share/xdg-desktop-portal/hyprland-portals.conf: the /etc copy overrides it without a file conflict
   install -Dm644 config/etc/hyprland-portals.conf "$d/etc/xdg-desktop-portal/hyprland-portals.conf"

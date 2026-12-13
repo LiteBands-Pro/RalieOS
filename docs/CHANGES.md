@@ -1,3 +1,19 @@
+# Performance pass: linux-zen, game-mode task suspender, RAM guard, lz4 zram (under the hood only)
+
+Not booted or built here; guarded by `tests/test-perf.sh`, `test-gamemode.sh`, `test-ramguard.sh`, `test-gpu-setup.sh`. Caelestia, its config, blur/transparency,
+borders, `motion.conf` (animations) and the greeter are unchanged (`tests/test-perf.sh` diffs them against the base commit).
+
+- Kernel: `linux-zen` + `linux-zen-headers` + `dkms` from the pinned archive (no compile). `build.sh` renames releng's preset and boot entries to `vmlinuz-linux-zen`
+  and fails if one is missed; Calamares/`ralie-kernel-copy`/`ralie-postinstall` use the zen file names. Cmdline `preempt=full threadirqs`.
+- Packages: `scx-scheds gamemode lib32-gamemode gamescope mangohud lib32-mangohud earlyoom game-devices-udev` (+ lib32 Mesa/Vulkan/VA-API). `[multilib]` added to the pinned
+  ISO repo config and enabled on installs. `power-profiles-daemon` REMOVED (conflicts with gamemode/scx); no `ananicy-cpp`.
+- `lib/ralie-gamemode`: suspends background apps, compact + slab reclaim, THP always, scx_lavd/scx_bpfland, Intel/AMD GPU clocks; traps + watcher + `ralie-gamemode.service` stop hook undo it.
+  It no longer sets `vm.swappiness = 10` (zram needs it at 180). `lib/ralie-ramguard` + timer, `earlyoom` config, `config/etc/gamemode.ini`.
+- `lib/ralie-gpu-setup`: PCI-vendor driver sets (Calamares post step, retried on first boot when offline); `ralie-nvidia` now uses `nvidia-dkms`.
+- zram `ram` / lz4 / prio 200; sysctl set per spec; Mesa shader cache 4 GB; ntsync + I/O scheduler udev rules; initramfs `zstd -1`; wait-online masked; `GRUB_TIMEOUT=1` hidden.
+- Hyprland: only `allow_tearing = true`, `render:direct_scanout = 2`, and an `immediate` rule for fullscreen windows (0.53+ `windowrule ... match:` syntax, not `windowrulev2`).
+
+---
 # CI build fix: "Operation too slow" from archive.archlinux.org during mkarchiso
 
 - `iso/pacman.conf.in`: `DisableDownloadTimeout` + `ParallelDownloads = 3` (was 5), so a slow archive no longer aborts pacstrap.

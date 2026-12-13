@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# TLP-style battery tuning that coexists with power-profiles-daemon (PPD owns CPU/platform profile).
+# TLP-style battery tuning. No power-profiles-daemon ships (it conflicts with gamemode and sched_ext): the CPU keeps the kernel's
+# default governor/EPP (balance_performance) and ralie-gamemode switches it to performance while a game runs.
 #   ralie-power battery|ac|auto      (udev calls it on AC changes; ralie-power.service calls `auto` at boot)
 # RALIE_PS_DIR / RALIE_DRY_RUN exist for tests/test-power.sh.
 mode=${1:-auto}

@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# ralie-ramguard: one tick of the RAM guard (ralie-ramguard.timer runs it every 5 s; nothing stays resident between ticks).
+#   MemAvailable < 12 %   -> vm.compact_memory=1 and SIGSTOP idle, non-focused browser/Electron processes, so the kernel pushes their
+#                            pages into lz4 zram quickly (the list is the one ralie-gamemode uses: lib/ralie-proclib)
+#   back above 20 %, or focus returns to a stopped app, or `resume` -> SIGCONT everything we stopped
+#   < 5 % is earlyoom's job (config/etc/earlyoom.conf): it terminates the biggest non-essential process before the system freezes.
+# While game mode is on, ralie-gamemode already holds the background apps, so the guard stands down.
+#   ralie-ramguard [tick|resume|status]        needs root (it signals other users' processes and writes /proc/sys/vm/compact_memory)
+# RALIE_PROC / RALIE_STATE_DIR / RALIE_FOCUS_PID / RALIE_DRY_RUN / RALIE_GM_STATE exist for tests/test-ramguard.sh.
+set -u
+PROC=${RALIE_PROC:-/proc}; DIR=${RALIE_STATE_DIR:-/run/ralie}; ST=$DIR/ramguard.stopped; LOG=$DIR/ramguard.actions
+LOW=${RALIE_LOW_PCT:-12}; OK=${RALIE_OK_PCT:-20}; dry=${RALIE_DRY_RUN:-}
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+cmd=${1:-tick}
+case $cmd in tick|resume|status) ;; *) echo "usage: $0 tick|resume|status" >&2; exit 2 ;; esac
+[ -z "$dry" ] && [ "$EUID" -ne 0 ] && { echo "needs root" >&2; exit 1; }
+mkdir -p "$DIR"; [ -n "$dry" ] && : >> "$LOG"
+# shellcheck source=lib/ralie-proclib
+. "$HERE/ralie-proclib"; rl_load_conf
+
+sig() { if [ -n "$dry" ]; then echo "$1 $2" >> "$LOG"; else kill "-$1" "$2" 2>/dev/null; fi; }
+resume_all() {
+  local pid name
+  [ -s "$ST" ] || return 0
+  while read -r pid name; do [ -n "$pid" ] && sig CONT "$pid"; done < "$ST"
+  rm -f "$ST"
+}
+avail_pct() {
+  local k v _ tot=0 av=0
+  while read -r k v _; do case $k in MemTotal:) tot=$v ;; MemAvailable:) av=$v ;; esac; done < "$PROC/meminfo"
+  [ "$tot" -gt 0 ] && echo $((av * 100 / tot)) || echo 100
+}
+focus_pid() {                                                  # pid of the focused Hyprland window (asks the first logged-in user's compositor)
+  [ -n "${RALIE_FOCUS_PID:-}" ] && { echo "${RALIE_FOCUS_PID}"; return; }
+  command -v hyprctl >/dev/null 2>&1 && command -v jq >/dev/null 2>&1 || return 0
+  local rt uid sig user
+  for rt in /run/user/*; do
+    uid=${rt##*/}; [ "$uid" -ge 1000 ] 2>/dev/null || continue
+    sig=$(ls -t "$rt/hypr" 2>/dev/null | head -n1); [ -n "$sig" ] || continue
+    user=$(id -nu "$uid" 2>/dev/null) || continue
+    runuser -u "$user" -- env XDG_RUNTIME_DIR="$rt" HYPRLAND_INSTANCE_SIGNATURE="$sig" hyprctl -j activewindow 2>/dev/null | jq -r '.pid // empty' 2>/dev/null
+    return
+  done
+}
+
+case $cmd in
+  status) [ -s "$ST" ] && { echo "stopped:"; cat "$ST"; } || echo "nothing stopped"; echo "available: $(avail_pct)%"; exit 0 ;;
+  resume) resume_all; exit 0 ;;
+esac
+
+# tick
+if [ -s "${RALIE_GM_STATE:-/run/ralie/gamemode.state}" ]; then exit 0; fi       # game mode owns the background apps right now
+pct=$(avail_pct); focus=$(focus_pid)
+if [ "$pct" -ge "$OK" ]; then resume_all; exit 0; fi                              # recovered
+if [ -s "$ST" ] && [ -n "$focus" ]; then                                          # focus came back to something we stopped: let it run
+  fn=$(rl_name "$focus" 2>/dev/null)
+  while read -r pid name; do
+    [ "$name" = "$fn" ] && { resume_all; exit 0; }
+  done < "$ST"
+fi
+if [ "$pct" -lt "$LOW" ]; then
+  [ -w "$PROC/sys/vm/compact_memory" ] && echo 1 > "$PROC/sys/vm/compact_memory"
+  while read -r pid name; do
+    [ -n "$pid" ] || continue
+    grep -q "^$pid " "$ST" 2>/dev/null && continue
+    printf '%s %s\n' "$pid" "$name" >> "$ST"                                       # recorded BEFORE the signal
+    sig STOP "$pid"
+  done < <(rl_candidates "" "$focus")
+fi
+exit 0

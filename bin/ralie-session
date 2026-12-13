@@ -45,6 +45,7 @@ case $mode in
         [ "$nohw" = 1 ] && printf 'cursor {\n    no_hardware_cursors = 1\n}\n'
       } > "$HOME/.cache/ralie/hypr-gpu.conf" 2>/dev/null || true
     fi
+    export MESA_SHADER_CACHE_MAX_SIZE=4G MALLOC_ARENA_MAX=2      # shader cache up to 4 GB, 2 malloc arenas: inherited by every app started from the session
     if command -v start-hyprland >/dev/null 2>&1; then exec start-hyprland; else exec Hyprland; fi ;;
   *)
     echo "usage: ralie-session greeter|hyprland" >&2; exit 2 ;;

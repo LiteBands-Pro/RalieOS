@@ -1,27 +1,27 @@
 #!/usr/bin/env bash
 # ralie-kernel-copy <target-root>
-# Make <root>/boot/vmlinuz-linux a COMPLETE, hole-free, verified copy of the installed kernel.
+# Make <root>/boot/vmlinuz-linux-zen a COMPLETE, hole-free, verified copy of the installed kernel.
 #   archiso keeps the kernel on the medium (not inside airootfs.sfs), so after `unpackfs` the target /boot has none and
-#   mkinitcpio fails with "Invalid option -k -- '/boot/vmlinuz-linux' must be readable".
+#   mkinitcpio fails with "Invalid option -k -- '/boot/vmlinuz-linux-zen' must be readable".
 #   cp/install/rsync keep the squashfs's zero-block holes on Btrfs; GRUB's Btrfs driver cannot read them
-#   ("premature end of file /@/boot/vmlinuz-linux"), so the copy is a plain read/write copy, flushed, and compared byte for byte.
-# Source order: the medium's kernel (/run/archiso/bootmnt/arch/boot/x86_64/vmlinuz-linux), else the packaged kernel in <root>/usr/lib/modules
+#   ("premature end of file /@/boot/vmlinuz-linux-zen"), so the copy is a plain read/write copy, flushed, and compared byte for byte.
+# Source order: the medium's kernel (/run/archiso/bootmnt/arch/boot/x86_64/vmlinuz-linux-zen), else the packaged kernel in <root>/usr/lib/modules
 # (inside the Calamares chroot the medium is not mounted; it is the same file). Runs from Calamares (shellprocess@kernel, outside the chroot, right
 # after unpackfs) AND from ralie-postinstall (root "/"), so either one alone is enough.
 set -euo pipefail
-root=${1:-/}; root=${root%/}; dest=$root/boot/vmlinuz-linux; tmp=$dest.part
+root=${1:-/}; root=${root%/}; dest=$root/boot/vmlinuz-linux-zen; tmp=$dest.part
 min=5000000; mnt=${RALIE_BOOTMNT:-/run/archiso/bootmnt}
 die() { echo "ralie-kernel-copy: $*" >&2; rm -f "$tmp"; exit 1; }
 
 src=""
-for c in "$mnt/arch/boot/x86_64/vmlinuz-linux" "$mnt/boot/vmlinuz-linux"; do
+for c in "$mnt/arch/boot/x86_64/vmlinuz-linux-zen" "$mnt/boot/vmlinuz-linux-zen"; do
   [ -s "$c" ] && { src=$c; break; }
 done
 if [ -z "$src" ]; then
   for k in "$root"/usr/lib/modules/*/vmlinuz; do
     [ -s "$k" ] || continue
     [ -z "$src" ] && src=$k
-    [ "$(cat "${k%vmlinuz}pkgbase" 2>/dev/null)" = linux ] && { src=$k; break; }
+    [ "$(cat "${k%vmlinuz}pkgbase" 2>/dev/null)" = linux-zen ] && { src=$k; break; }
   done
 fi
 [ -n "$src" ] || die "no kernel found (looked in $mnt and $root/usr/lib/modules)"

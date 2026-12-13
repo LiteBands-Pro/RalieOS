@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Shared process helpers for ralie-gamemode and ralie-ramguard (sourced, never executed).
+# RALIE_PROC points at a fake /proc in tests/. Everything is plain bash builtins + /proc reads: no per-process forks.
+#   rl_load_conf            read /etc/ralie/background-apps.conf (optional): SUSPEND_APPS / KEEP_APPS (space separated, lower case)
+#   rl_name <pid>           lower-case executable name (basename of /proc/<pid>/exe, else comm)
+#   rl_ppid <pid>, rl_uid <pid>
+#   rl_family <pid>         "<pid> <every ancestor>" (so a game launched from a browser keeps that browser)
+#   rl_candidates <game_pid> [focus_pid]   print "<pid> <name>" for every suspendable background process
+PROC=${RALIE_PROC:-/proc}
+# default targets: browsers, chat/media apps, Steam's idle CEF helpers. Match is on the lower-cased executable name.
+RL_SUSPEND="brave chrome chromium firefox zen-bin zen discord vesktop spotify steamwebhelper"
+# never touched, whatever the list says (compositor, shell, audio, game runtime, Java games). wine*/proton*/pressure-vessel* by prefix.
+RL_KEEP="hyprland caelestia quickshell qs pipewire pipewire-pulse wireplumber gamescope gamemoded java systemd earlyoom xwayland"
+rl_load_conf() {
+  local f=${RALIE_BG_CONF:-/etc/ralie/background-apps.conf} SUSPEND_APPS="" KEEP_APPS=""
+  # shellcheck disable=SC1090
+  [ -r "$f" ] && . "$f"
+  [ -n "$SUSPEND_APPS" ] && RL_SUSPEND=$SUSPEND_APPS
+  RL_KEEP="$RL_KEEP $KEEP_APPS"
+}
+rl_name() {
+  local n="" t
+  t=$(readlink "$PROC/$1/exe" 2>/dev/null) && n=${t##*/}
+  [ -n "$n" ] || read -r n < "$PROC/$1/comm" 2>/dev/null || return 1
+  n=${n% (deleted)}; printf '%s' "${n,,}"
+}
+rl_status() {          # rl_status <pid> <key>  (PPid / Uid)
+  local k v _
+  while read -r k v _; do [ "$k" = "$2:" ] && { printf '%s' "$v"; return 0; }; done < "$PROC/$1/status" 2>/dev/null
+  return 1
+}
+rl_ppid() { rl_status "$1" PPid; }
+rl_uid()  { rl_status "$1" Uid; }
+rl_family() {
+  local p=$1 out="" i=0
+  while [ -n "$p" ] && [ "$p" -gt 1 ] 2>/dev/null && [ $i -lt 64 ]; do out="$out $p"; p=$(rl_ppid "$p") || break; i=$((i + 1)); done
+  printf '%s' "${out# }"
+}
+rl_in_list() { case " $2 " in *" $1 "*) return 0 ;; esac; return 1; }
+rl_kept() {            # kept name? (exact list or wine/proton/pressure-vessel prefix)
+  case $1 in wine*|proton*|pressure-vessel*|reaper|steam) return 0 ;; esac
+  rl_in_list "$1" "$RL_KEEP"
+}
+rl_candidates() {
+  local game=${1:-} focus=${2:-} fam="" ffam="" d pid n u famsel
+  [ -n "$game" ] && fam=" $(rl_family "$game") "
+  [ -n "$focus" ] && ffam=" $(rl_family "$focus") "
+  for d in "$PROC"/[0-9]*; do
+    pid=${d##*/}
+    [ -r "$d/comm" ] || continue
+    n=$(rl_name "$pid") || continue
+    rl_in_list "$n" "$RL_SUSPEND" || continue
+    rl_kept "$n" && continue
+    u=$(rl_uid "$pid") || continue
+    [ "$u" -ge "${RALIE_MIN_UID:-1000}" ] 2>/dev/null || continue       # only real user sessions, never system services
+    [ "$pid" = "$$" ] && continue
+    famsel=$(rl_family "$pid")
+    # the game (or whatever launched it) and the focused window's own process tree stay running
+    if [ -n "$game" ]; then
+      case "$fam" in *" $pid "*) continue ;; esac
+      case " $famsel " in *" $game "*) continue ;; esac
+    fi
+    if [ -n "$focus" ]; then
+      case "$ffam" in *" $pid "*) continue ;; esac
+      case " $famsel " in *" $focus "*) continue ;; esac
+    fi
+    printf '%s %s\n' "$pid" "$n"
+  done
+}

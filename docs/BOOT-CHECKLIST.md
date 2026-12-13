@@ -16,7 +16,7 @@ Live ISO (QEMU/VirtualBox/real HW)
 - [ ] Caelestia starts on its own (`exec-once = ralie-shell-guard`, which runs `caelestia shell -d`): bar, wallpaper (`/usr/share/backgrounds/ralie/default.jpg`), no "no wallpaper"/scheme prompt; colours are slate/cyan (`caelestia scheme get` -> ralie default dark); `caelestia shell -s`/`qs log -c caelestia` show no ERROR.
 - [ ] QEMU (virtio-gpu, no 3D) and a 4 GB laptop: no black layers, no blur, bar/launcher/dashboard responsive; `scripts/measure.sh` <= 1200 MB after opening launcher, dashboard and sidebar once.
 - [ ] Live favourites start with "Install Ralie OS"; no idle lock on the live user; Super+L lock unlocks with an empty password (Caelestia PAM `nullok`).
-- [ ] `swapon` shows zram0 = RAM/2 (zstd, prio 100); `systemctl is-enabled bluetooth cups.socket` = disabled/not-found; `avahi-daemon`, `ModemManager` masked.
+- [ ] `swapon` shows zram0 = RAM (lz4, prio 200); `sysctl vm.swappiness vm.vfs_cache_pressure vm.max_map_count net.ipv4.tcp_congestion_control` match config/etc/sysctl-ralie.conf; `systemctl is-enabled bluetooth cups.socket` = disabled/not-found; `avahi-daemon`, `ModemManager` masked.
 
 Installed system
 - [ ] After install: `passwd -S root` = L; `id ralie` fails; no `/etc/sudoers.d/ralie-live`; greetd has no `initial_session`; postinstall exit 0.
@@ -32,3 +32,14 @@ Installed system
 - [ ] Battery/AC switching on a laptop (incl. USB-C PD), udev trigger.
 - [ ] Dwindle: new windows tile (split the focused one), Super+J flips the split, Super+V floats one window; `hyprctl configerrors` empty; 1 px cyan active / slate inactive border; no plugin loaded.
 - [ ] sysctl hardening: Steam/Flatpak/browsers/debuggers (ptrace_scope=1) unaffected as expected.
+
+Performance / gaming pass (linux-zen, none of this was booted)
+- [ ] ISO boots (BIOS + UEFI) with `vmlinuz-linux-zen`/`initramfs-linux-zen.img` from the medium; `build.sh` step 5 found no leftover `vmlinuz-linux`; `uname -r` ends in `-zen1`; `cat /sys/kernel/sched_ext/state` exists (= disabled).
+- [ ] Installed system: `/boot/vmlinuz-linux-zen` is >5 MB and readable by GRUB on Btrfs (No_COW), `/proc/cmdline` has `preempt=full threadirqs`; with NVIDIA also `nvidia_drm.modeset=1 nvidia_drm.fbdev=1`.
+- [ ] `[multilib]` is enabled in `/etc/pacman.conf` and `pacman -S lib32-mesa` resolves against the pinned snapshot; `ralie-gpu-setup` installed the right set for Intel / AMD / NVIDIA (offline install: `/var/lib/ralie/gpu-packages` exists and `ralie-gpu-setup.service` retries once online).
+- [ ] No `power-profiles-daemon`, no `ananicy-cpp`; `pacman -Qi gamemode lib32-gamemode gamescope mangohud lib32-mangohud scx-scheds earlyoom game-devices-udev dkms linux-zen-headers` all installed; `/dev/ntsync` is `0660` with a uaccess ACL for the user.
+- [ ] `systemctl is-active earlyoom`, `systemctl list-timers ralie-ramguard.timer`; `systemd-analyze` total <= 10 s on an SSD; `NetworkManager-wait-online`, `ModemManager`, `avahi-daemon` masked; GRUB shows no menu (hold Shift/Esc for it; dual-boot users: this hides the OS chooser).
+- [ ] `cat /sys/block/sda/queue/scheduler` = bfq on an HDD, mq-deadline on a SATA SSD, none on NVMe. `mkinitcpio -P` log shows zstd level 1.
+- [ ] `gamemoderun <game>` (Steam: `gamemoderun %command%`): background Brave/Firefox/Discord/Spotify go to state `T` in `ps`, game's own processes do not; `cat /sys/kernel/sched_ext/root/ops` shows `lavd`; THP `always`; after quitting AND after `kill -9` of the game everything is `S`/`R` again, THP `madvise`, EPP `balance_performance`, `ralie-scx.service` gone.
+- [ ] RAM pressure (`stress-ng --vm 1 --vm-bytes 90%`): browsers stop below 12 % and continue above 20 % or on focus; earlyoom kills the browser/hog, never Hyprland/caelestia/quickshell.
+- [ ] Fullscreen game: `hyprctl getoption render:direct_scanout` = 2, tearing allowed only in fullscreen; windows, blur, borders and animations look exactly as before. Verify `windowrule = immediate on, match:fullscreen 1` is accepted by Hyprland 0.54 (`hyprctl configerrors` empty).

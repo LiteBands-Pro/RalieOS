@@ -28,18 +28,18 @@ systemctl mask systemd-resolved.service >/dev/null 2>&1 || ln -sf /dev/null /etc
 # 1b. kernel image: shellprocess@kernel already copied it after unpackfs; this makes it certain (missing / <5 MB / unreadable -> copy again, verify
 #     size + SHA-256, sync). Details and the "premature end of file" background: lib/ralie-kernel-copy.
 /usr/lib/ralie/ralie-kernel-copy / || bad "kernel copy to /boot failed (see ralie-kernel-copy output above)"
-[ -r /boot/vmlinuz-linux ] || bad "no kernel image: /boot/vmlinuz-linux missing"
-[ "$(stat -c %s /boot/vmlinuz-linux 2>/dev/null || echo 0)" -gt 5000000 ] || bad "/boot/vmlinuz-linux is missing or smaller than 5 MB (truncated)"
+[ -r /boot/vmlinuz-linux-zen ] || bad "no kernel image: /boot/vmlinuz-linux-zen missing"
+[ "$(stat -c %s /boot/vmlinuz-linux-zen 2>/dev/null || echo 0)" -gt 5000000 ] || bad "/boot/vmlinuz-linux-zen is missing or smaller than 5 MB (truncated)"
 
 # initramfs: the live image's archiso hooks (memdisk/archiso/archiso_loop_mnt...) wait for /dev/disk/by-label/RALIE_* forever on a
 # real disk (the dev-disk-by-label timeout). Remove every archiso drop-in/preset; our own HOOKS are written below.
 rm -f /etc/mkinitcpio.conf.d/archiso.conf /etc/mkinitcpio.conf.d/*archiso*.conf /etc/mkinitcpio.d/archiso.preset
-cat > /etc/mkinitcpio.d/linux.preset <<'EOF'
+cat > /etc/mkinitcpio.d/linux-zen.preset <<'EOF'
 ALL_config="/etc/mkinitcpio.conf"
-ALL_kver="/boot/vmlinuz-linux"
+ALL_kver="/boot/vmlinuz-linux-zen"
 PRESETS=('default' 'fallback')
-default_image="/boot/initramfs-linux.img"
-fallback_image="/boot/initramfs-linux-fallback.img"
+default_image="/boot/initramfs-linux-zen.img"
+fallback_image="/boot/initramfs-linux-zen-fallback.img"
 fallback_options="-S autodetect"
 EOF
 
@@ -61,6 +61,12 @@ else
   printf '\n# Host the signed [ralie] repo, then uncomment (keep SigLevel as is):\n#[ralie]\n#SigLevel = Required DatabaseRequired\n#Server = https://YOUR-HOST/ralie/$arch\n' >> /etc/pacman.conf
 fi
 grep -v '^[[:space:]]*#' /etc/pacman.conf | grep -qi 'Trust[A]ll' && bad "pacman.conf still disables signature checking"   # comments are ignored: the stock file mentions it in the commented [custom] example
+# [multilib] (lib32 Mesa/Vulkan/gamemode/MangoHud for Steam + Proton) from the same pinned snapshot: uncomment the stock section
+sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf
+grep -q '^\[multilib\]' /etc/pacman.conf || printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf
+# gaming/boot defaults that are plain systemd state: no boot wait for the network, no modem/mDNS daemons, RAM guard + earlyoom on
+systemctl mask NetworkManager-wait-online.service ModemManager.service avahi-daemon.service avahi-daemon.socket >/dev/null 2>&1 || true
+systemctl enable earlyoom.service ralie-ramguard.timer >/dev/null 2>&1 || log "earlyoom/ralie-ramguard not enabled (package missing?)"
 
 # 3. keyboard layout for Hyprland, from what the installer wrote
 x11=/etc/X11/xorg.conf.d/00-keyboard.conf
@@ -80,12 +86,12 @@ if [ -n "$fnt" ] && command -v grub-mkfont >/dev/null 2>&1 && grub-mkfont -s 18 
 fi
 g=/etc/default/grub
 setg() { grep -q "^#\?$1=" $g && sed -i "s|^#\?$1=.*|$1=$2|" $g || echo "$1=$2" >> $g; }
-setg GRUB_TIMEOUT 2; setg GRUB_THEME '"/boot/grub/themes/ralie/theme.txt"'; setg GRUB_DISABLE_OS_PROBER false
+setg GRUB_TIMEOUT 1; setg GRUB_TIMEOUT_STYLE hidden; setg GRUB_THEME '"/boot/grub/themes/ralie/theme.txt"'; setg GRUB_DISABLE_OS_PROBER false
 setg GRUB_DISTRIBUTOR '"Ralie OS"'; setg GRUB_GFXMODE auto; setg GRUB_GFXPAYLOAD_LINUX keep
 # quiet graphical boot: Calamares already added these; make sure (idempotent, keeps cryptdevice= etc.)
 cur=$(sed -n "s/^GRUB_CMDLINE_LINUX_DEFAULT=[\"']\(.*\)[\"']\$/\1/p" $g | head -n1)
 cur=$(printf '%s' "$cur" | sed -E 's/(^| )loglevel=[0-9]+//g; s/^ //')      # one loglevel only: ours
-for p in quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0 systemd.show_status=false rd.systemd.show_status=false; do
+for p in quiet splash preempt=full threadirqs loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0 systemd.show_status=false rd.systemd.show_status=false; do
   case " $cur " in *" $p "*) ;; *) cur="$cur $p" ;; esac
 done
 setg GRUB_CMDLINE_LINUX_DEFAULT "\"${cur# }\""
@@ -105,7 +111,7 @@ btrfs=0; findmnt -no FSTYPE / 2>/dev/null | grep -q btrfs && btrfs=1
 # A drop-in beats editing /etc/mkinitcpio.conf: it also works when HOOKS there is commented out, and it replaces the archiso one.
 install -d /etc/mkinitcpio.conf.d
 { echo "# written by ralie-postinstall: the installed system boots a real root device, not the live medium"
-  echo "HOOKS=($hooks)"; echo 'COMPRESSION="zstd"'; } > /etc/mkinitcpio.conf.d/10-ralie.conf
+  echo "HOOKS=($hooks)"; echo 'COMPRESSION="zstd"'; echo 'COMPRESSION_OPTIONS=(-1)'; } > /etc/mkinitcpio.conf.d/10-ralie.conf
 if [ "$luks" = 1 ]; then
   pos() { local i=0 h; for h in $hooks; do [ "$h" = "$1" ] && { echo $i; return; }; i=$((i + 1)); done; echo -1; }
   [ "$(pos plymouth)" -ge 0 ] && [ "$(pos plymouth)" -lt "$(pos encrypt)" ] && [ "$(pos keymap)" -lt "$(pos encrypt)" ] || bad "initramfs hook order wrong for LUKS: $hooks"
@@ -119,23 +125,26 @@ plymouth-set-default-theme ralie >/dev/null 2>&1 || bad "plymouth-set-default-th
 grep -qs '^Theme=ralie$' /etc/plymouth/plymouthd.conf || bad "Plymouth default theme is not ralie (/etc/plymouth/plymouthd.conf)"
 # /boot No_COW: initramfs images are written uncompressed/plain so GRUB's Btrfs driver can read them (see lib/ralie-kernel-copy)
 chattr +C /boot 2>/dev/null || true
-rm -f /boot/initramfs-linux.img /boot/initramfs-linux-fallback.img
+rm -f /boot/initramfs-linux-zen.img /boot/initramfs-linux-zen-fallback.img
 mkinitcpio -P || bad "mkinitcpio failed (exit code != 0)"
-for img in /boot/initramfs-linux.img /boot/initramfs-linux-fallback.img; do
+for img in /boot/initramfs-linux-zen.img /boot/initramfs-linux-zen-fallback.img; do
   [ -s "$img" ] || bad "$img is missing or empty after mkinitcpio"
 done
 sync
 if [ "$(findmnt -no FSTYPE -T /boot 2>/dev/null)" = btrfs ] || { [ "$btrfs" = 1 ] && ! findmnt -no FSTYPE -T /boot >/dev/null 2>&1; }; then
-  for f in /boot/vmlinuz-linux /boot/initramfs-linux.img /boot/initramfs-linux-fallback.img; do
+  for f in /boot/vmlinuz-linux-zen /boot/initramfs-linux-zen.img /boot/initramfs-linux-zen-fallback.img; do
     lsattr -d "$f" 2>/dev/null | cut -d' ' -f1 | grep -q C || bad "$f is not No_COW/uncompressed: GRUB may fail with 'premature end of file'"
   done
 fi
-chmod 600 /boot/initramfs-linux*.img 2>/dev/null || true    # images may embed the LUKS keyfile
+chmod 600 /boot/initramfs-linux-zen*.img 2>/dev/null || true    # images may embed the LUKS keyfile
+
+# 5b. GPU packages by PCI vendor (Intel 8086 / AMD 1002 / NVIDIA 10de); needs the network, so a failure is retried on first boot, never fatal
+/usr/lib/ralie/ralie-gpu-setup || log "GPU driver packages pending: ralie-gpu-setup.service retries after boot"
 
 # 6. snapshots (Btrfs only), then final GRUB config
 /usr/lib/ralie/ralie-setup-snapshots || log "snapshots skipped"
 grub-mkconfig -o /boot/grub/grub.cfg || bad "grub-mkconfig failed"
-# Btrfs root: the menu entry must boot the @ subvolume, otherwise GRUB loads /boot/vmlinuz-linux from the wrong place
+# Btrfs root: the menu entry must boot the @ subvolume, otherwise GRUB loads /boot/vmlinuz-linux-zen from the wrong place
 if [ "$btrfs" = 1 ] && ! grep -qs 'rootflags=subvol=@' /boot/grub/grub.cfg; then bad "grub.cfg has no rootflags=subvol=@ entry for the Btrfs root"; fi
 # our own menu entries read "Ralie OS" (not "Ralie OS GNU/Linux" / "... Linux"); ralie-grub-rename.path re-applies this after every later grub-mkconfig
 /usr/lib/ralie/ralie-grub-rename
@@ -146,7 +155,7 @@ id ralie >/dev/null 2>&1                                  && bad "live user 'ral
 grep -qs '^\[initial_session\]' /etc/greetd/config.toml    && bad "greetd autologin (initial_session) still enabled"
 cmp -s /usr/share/ralie/greetd/installed.toml /etc/greetd/config.toml || bad "/etc/greetd/config.toml is not installed.toml (greeter login)"
 grep -rqs 'archiso' /etc/mkinitcpio.conf /etc/mkinitcpio.conf.d/ /etc/mkinitcpio.d/ && bad "archiso hooks/presets still present in the mkinitcpio configuration"
-for img in /boot/initramfs-linux.img /boot/initramfs-linux-fallback.img; do
+for img in /boot/initramfs-linux-zen.img /boot/initramfs-linux-zen-fallback.img; do
   [ -s "$img" ] || { bad "$img was not generated"; continue; }
   lsinitcpio -a "$img" 2>/dev/null | grep -qi archiso && bad "$img still contains archiso hooks (boot would hang on dev-disk-by-label)"
 done

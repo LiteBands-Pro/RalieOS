@@ -1,0 +1,8 @@
+[Unit]
+Description=Ralie RAM guard (every 5 s, nothing resident in between)
+[Timer]
+OnBootSec=60
+OnUnitActiveSec=5s
+AccuracySec=1s
+[Install]
+WantedBy=timers.target

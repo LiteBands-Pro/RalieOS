@@ -11,6 +11,8 @@ LocalFileSigLevel = Optional
 Include = @MIRRORLIST@
 [extra]
 Include = @MIRRORLIST@
+[multilib]
+Include = @MIRRORLIST@
 
 # [ralie]: local repo built by scripts/build.sh before mkarchiso, GPG-signed with the per-build key from ralie-keyring.
 # Holds ralie-keyring, ralie-desktop, calamares, brave-bin AND the upstream Caelestia shell chain built from the AUR

@@ -1,0 +1,2 @@
+# NT synchronization primitives (Wine/Proton ntsync): let the logged-in user open /dev/ntsync
+KERNEL=="ntsync", MODE="0660", TAG+="uaccess"

@@ -1,5 +1,7 @@
 base
-linux
+linux-zen
+linux-zen-headers
+dkms
 linux-firmware
 sof-firmware
 intel-ucode
@@ -35,8 +37,11 @@ usbutils
 pciutils
 v4l-utils
 mesa
+lib32-mesa
 vulkan-radeon
 vulkan-intel
+lib32-vulkan-intel
+lib32-vulkan-radeon
 intel-media-driver
 flatpak
 rsync
@@ -69,7 +74,6 @@ wl-clipboard
 brightnessctl
 ttf-material-symbols-variable
 ttf-cascadia-code-nerd
-power-profiles-daemon
 cliphist
 fuzzel
 dart-sass
@@ -77,3 +81,14 @@ gpu-screen-recorder
 calamares
 brave-bin
 xorg-xhost
+scx-scheds
+gamemode
+lib32-gamemode
+gamescope
+mangohud
+lib32-mangohud
+earlyoom
+game-devices-udev
+libva-intel-driver
+libva-mesa-driver
+lib32-libva-mesa-driver

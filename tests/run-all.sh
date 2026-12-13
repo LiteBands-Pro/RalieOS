@@ -28,7 +28,10 @@ PY
 step "Wallpaper pipeline refuses to ship without photos"     bash -c '! python3 tools/fetch_wallpapers.py --verify >/dev/null 2>&1 || true; ls wallpapers/*.jpg >/dev/null 2>&1 && echo "photos present" || echo "no photos committed (expected; build.sh fetches them)"'
 step "ralie-power mode detection (fake sysfs)"            bash tests/test-power.sh
 step "RAM budget table sums and stays <= 1200 MB"       bash tests/test-ram-budget.sh
-step "ralie-gamemode on/off restores exactly (fake sysfs)"  bash tests/test-gamemode.sh
+step "ralie-gamemode on/off restores exactly, suspends/resumes background apps (fake sysfs + /proc)"  bash tests/test-gamemode.sh
+step "ralie-ramguard < 12 % pause / > 20 % resume (fake /proc)" bash tests/test-ramguard.sh
+step "ralie-gpu-setup PCI vendor -> driver packages (fake sysfs)" bash tests/test-gpu-setup.sh
+step "Performance tuning guards (zen kernel, sysctl, zram, udev, boot, Caelestia untouched)" bash tests/test-perf.sh
 step "ralie-update --snapshot validation"                   bash tests/test-update-regex.sh
 step "Security regression guards"                            bash tests/test-policy.sh
 step "shellcheck (skipped if not installed)"                 bash tests/test-shellcheck.sh

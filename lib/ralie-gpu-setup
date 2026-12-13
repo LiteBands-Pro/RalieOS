@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# ralie-gpu-setup [--pending]: install the graphics stack that matches the PCI GPU(s) (Calamares shellprocess@post via ralie-postinstall,
+# and `sudo ralie-gpu-setup` any time). Vendor ids from sysfs (class 0x03xxxx), not lspci, so it also works in the installer chroot.
+#   Intel  8086: mesa lib32-mesa vulkan-intel lib32-vulkan-intel intel-media-driver libva-intel-driver (HD 4600 / Haswell VA-API)
+#   AMD    1002: mesa lib32-mesa vulkan-radeon lib32-vulkan-radeon libva-mesa-driver lib32-libva-mesa-driver
+#   NVIDIA 10de: nvidia-dkms nvidia-utils lib32-nvidia-utils nvidia-settings + nvidia_drm.modeset=1 nvidia_drm.fbdev=1 (Turing and newer;
+#                older cards keep nouveau). Needs linux-zen-headers + dkms (both in the image).
+# Offline? The package list is parked in /var/lib/ralie/gpu-packages and ralie-gpu-setup.service retries until it works.
+# RALIE_PCI / RALIE_DRY_RUN (print the package list only) / RALIE_STATE exist for tests/test-gpu-setup.sh.
+set -u
+PCI=${RALIE_PCI:-/sys/bus/pci/devices}; STATE=${RALIE_STATE:-/var/lib/ralie/gpu-packages}
+mode=${1:-}
+vendors=""
+for d in "$PCI"/*; do
+  [ -r "$d/class" ] && [ -r "$d/vendor" ] || continue
+  read -r cls < "$d/class"; read -r ven < "$d/vendor"
+  case $cls in 0x03*) ;; *) continue ;; esac                    # display controllers only (VGA 0x0300, 3D 0x0302)
+  case " $vendors " in *" ${ven#0x} "*) ;; *) vendors="$vendors ${ven#0x}" ;; esac
+done
+pkgs=""; nvidia=0
+for v in $vendors; do
+  case $v in
+    8086) pkgs="$pkgs mesa lib32-mesa vulkan-intel lib32-vulkan-intel intel-media-driver libva-intel-driver" ;;
+    1002) pkgs="$pkgs mesa lib32-mesa vulkan-radeon lib32-vulkan-radeon libva-mesa-driver lib32-libva-mesa-driver" ;;
+    10de) # proprietary driver only for Turing+ (same rule as ralie-nvidia); name check needs lspci, else assume yes only when lspci is missing
+          if command -v lspci >/dev/null 2>&1 && ! lspci -nn | grep -i nvidia | grep -Ei 'VGA|3D' | grep -Eiq 'RTX|GTX 16|TU1[0-9]{2}|GA[0-9]{3}|AD[0-9]{3}|GB[0-9]{3}|GH[0-9]{3}'; then
+            echo "NVIDIA GPU is pre-Turing: keeping nouveau"
+          else pkgs="$pkgs nvidia-dkms nvidia-utils lib32-nvidia-utils nvidia-settings"; nvidia=1; fi ;;
+  esac
+done
+pkgs=$(printf '%s\n' $pkgs | awk '!s[$0]++' | tr '\n' ' '); pkgs=${pkgs% }
+if [ "$mode" = --pending ]; then [ -s "$STATE" ] && read -r pkgs < "$STATE"; fi
+if [ -n "${RALIE_DRY_RUN:-}" ]; then echo "$pkgs"; [ "$nvidia" = 1 ] && echo "cmdline: nvidia_drm.modeset=1 nvidia_drm.fbdev=1"; exit 0; fi
+[ "$EUID" -eq 0 ] || exec pkexec "$0" "$@"
+[ -n "$pkgs" ] || { rm -f "$STATE"; echo "no GPU packages needed"; exit 0; }
+# shellcheck disable=SC2086
+if pacman -S --needed --noconfirm $pkgs; then
+  rm -f "$STATE"
+  if [ "$nvidia" = 1 ] || printf '%s' "$pkgs" | grep -q nvidia-dkms; then
+    printf 'options nvidia_drm modeset=1 fbdev=1\n' > /etc/modprobe.d/ralie-nvidia.conf
+    install -d /etc/mkinitcpio.conf.d /etc/ralie
+    echo 'MODULES+=(nvidia nvidia_modeset nvidia_uvm nvidia_drm)' > /etc/mkinitcpio.conf.d/ralie-nvidia.conf
+    printf 'env = LIBVA_DRIVER_NAME,nvidia\nenv = NVD_BACKEND,direct\n' > /etc/ralie/nvidia.conf
+    g=/etc/default/grub
+    if [ -f "$g" ]; then
+      for p in nvidia_drm.modeset=1 nvidia_drm.fbdev=1; do
+        grep -q "^GRUB_CMDLINE_LINUX_DEFAULT=.*$p" "$g" || sed -i "s|^\(GRUB_CMDLINE_LINUX_DEFAULT=[\"']\)|\1$p |" "$g"
+      done
+      command -v grub-mkconfig >/dev/null 2>&1 && [ -d /boot/grub ] && { grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1; /usr/lib/ralie/ralie-grub-rename 2>/dev/null || true; }
+    fi
+    mkinitcpio -P >/dev/null 2>&1 || echo "mkinitcpio failed after the NVIDIA install" >&2
+  fi
+  echo "GPU packages installed: $pkgs"
+else
+  install -Dm644 /dev/stdin "$STATE" <<< "$pkgs"
+  echo "could not install GPU packages now (offline?): saved to $STATE, ralie-gpu-setup.service retries" >&2
+  exit 1
+fi

@@ -1,0 +1,12 @@
+[Unit]
+Description=Ralie game mode (on while active; stopping it always resumes suspended apps and restores every setting)
+DefaultDependencies=no
+Conflicts=shutdown.target
+Before=shutdown.target
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/ralie/ralie-gamemode on
+# post-stop hook: runs on `systemctl stop`, on failure of ExecStart and at shutdown; `off` is idempotent
+ExecStop=/usr/lib/ralie/ralie-gamemode off
+ExecStopPost=/usr/lib/ralie/ralie-gamemode off

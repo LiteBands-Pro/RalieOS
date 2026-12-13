@@ -394,6 +394,18 @@ rm -rf "$PROFILE/airootfs/etc/systemd/system" "$PROFILE/airootfs/etc/motd" "$PRO
 cp iso/packages.x86_64 iso/profiledef.sh "$PROFILE/"; cp "$B/pacman.conf" "$PROFILE/pacman.conf"
 for n in $AUR_EXTRA_NAMES; do grep -qx "$n" "$PROFILE/packages.x86_64" || echo "$n" >> "$PROFILE/packages.x86_64"; done
 cp -r iso/airootfs/. "$PROFILE/airootfs/"
+# kernel: linux-zen (prebuilt in the pinned snapshot, no compile). releng is written for `linux`: its mkinitcpio preset and every boot-menu
+# entry name vmlinuz-linux / initramfs-linux.img, so rename them all to the zen files and fail loudly if anything still points at `linux`.
+if [ -f "$PROFILE/airootfs/etc/mkinitcpio.d/linux.preset" ]; then
+  sed 's/vmlinuz-linux\b/vmlinuz-linux-zen/g; s/initramfs-linux\b/initramfs-linux-zen/g' "$PROFILE/airootfs/etc/mkinitcpio.d/linux.preset" > "$PROFILE/airootfs/etc/mkinitcpio.d/linux-zen.preset"
+  rm -f "$PROFILE/airootfs/etc/mkinitcpio.d/linux.preset"
+fi
+grep -q 'linux-zen' "$PROFILE/airootfs/etc/mkinitcpio.d/linux-zen.preset" || die "ISO mkinitcpio preset for linux-zen was not generated"
+for d in syslinux efiboot grub; do
+  [ -d "$PROFILE/$d" ] && grep -rIl 'vmlinuz-linux\|initramfs-linux' "$PROFILE/$d" 2>/dev/null | xargs -r sed -i 's/vmlinuz-linux\([^-]\|$\)/vmlinuz-linux-zen\1/g; s/initramfs-linux\([^-]\|$\)/initramfs-linux-zen\1/g'
+done
+! grep -rIE 'vmlinuz-linux([^-]|$)|initramfs-linux([^-]|$)' "$PROFILE/syslinux" "$PROFILE/efiboot" "$PROFILE/grub" "$PROFILE/airootfs/etc/mkinitcpio.d" 2>/dev/null || die "a boot entry or preset still names vmlinuz-linux/initramfs-linux (the ISO ships linux-zen)"
+grep -qx linux-zen "$PROFILE/packages.x86_64" && ! grep -qx linux "$PROFILE/packages.x86_64" || die "packages.x86_64 must ship linux-zen and not linux"
 A=$PROFILE/airootfs
 # single source of truth for the live session's greetd config (installed.toml replaces it during install)
 install -Dm644 config/etc/greetd/live.toml "$A/etc/greetd/config.toml"
@@ -430,7 +442,7 @@ chown -R 1000:1000 "$A/home/ralie"     # live user must be able to write ~/.conf
 S=$A/etc/systemd/system; mkdir -p "$S/multi-user.target.wants" "$S/sockets.target.wants" "$A/etc/systemd/user/sockets.target.wants" "$A/etc/systemd/user/default.target.wants"
 # stripped base: no bluetooth (bluez installed, user can enable it), no cups, avahi/ModemManager masked (also inherited by installs,
 # Calamares unpacks this tree). Keep in sync with calamares/modules/services-systemd.conf and docs/RAM.md.
-for u in NetworkManager power-profiles-daemon ralie-power nftables; do ln -sf "/usr/lib/systemd/system/$u.service" "$S/multi-user.target.wants/$u.service"; done
+for u in NetworkManager earlyoom ralie-power nftables; do ln -sf "/usr/lib/systemd/system/$u.service" "$S/multi-user.target.wants/$u.service"; done
 # DNS: releng ships /etc/resolv.conf -> ../run/systemd/resolve/stub-resolv.conf, but the line above that wipes releng's etc/systemd/system also drops its
 # systemd-resolved enablement, so that symlink dangles (Brave: ERR_NAME_NOT_RESOLVED). Drop the symlink, mask resolved, and let NetworkManager own a plain
 # /etc/resolv.conf (iso/airootfs/etc/NetworkManager/conf.d/dns.conf: dns=default). Calamares unpacks this image, so the installed system inherits it.
@@ -441,7 +453,7 @@ grep -qx 'dns=default' "$A/etc/NetworkManager/conf.d/dns.conf" || die "NetworkMa
 [ "$(readlink "$S/systemd-resolved.service")" = /dev/null ] || die "systemd-resolved is not masked"
 [ -L "$S/multi-user.target.wants/NetworkManager.service" ] || die "NetworkManager.service is not enabled"
 ln -sf /etc/systemd/system/pacman-init.service "$S/multi-user.target.wants/pacman-init.service"   # keyring init on live boot (unit shipped in iso/airootfs)
-for u in avahi-daemon.service avahi-daemon.socket ModemManager.service cups.service cups.socket cups.path; do ln -sf /dev/null "$S/$u"; done
+for u in avahi-daemon.service avahi-daemon.socket ModemManager.service NetworkManager-wait-online.service cups.service cups.socket cups.path; do ln -sf /dev/null "$S/$u"; done
 for u in bluetooth cups; do [ ! -e "$S/multi-user.target.wants/$u.service" ] && [ ! -e "$S/sockets.target.wants/$u.socket" ] || die "$u is enabled in the live image"; done
 ln -sfn /usr/lib/systemd/system/graphical.target "$S/default.target"; ln -sfn /usr/lib/systemd/system/greetd.service "$S/display-manager.service"
 # boot must reach graphical.target through greetd, and greetd must never wait for plymouth-quit-wait (that was the "no limit" hang)

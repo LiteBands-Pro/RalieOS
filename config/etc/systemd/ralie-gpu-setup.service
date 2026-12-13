@@ -1,0 +1,14 @@
+[Unit]
+Description=Ralie GPU driver packages (retry after an offline install)
+ConditionPathExists=/var/lib/ralie/gpu-packages
+After=network-online.target
+Wants=network-online.target
+# offline: nm-online fails, so the unit fails and Restart=on-failure tries again
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/nm-online -q -t 20
+ExecStart=/usr/lib/ralie/ralie-gpu-setup --pending
+Restart=on-failure
+RestartSec=120
+[Install]
+WantedBy=multi-user.target
