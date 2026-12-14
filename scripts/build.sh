@@ -388,24 +388,45 @@ fi
 build_pkg "$B/aur-calamares"   # no -I: calamares needs nothing from the other AUR packages (brave-bin would only bloat its chroot)
 unset GNUPGHOME      # not needed by mkarchiso; keep the repo-signing homedir out of its environment
 
+# --- kernel: linux-zen ----------------------------------------------------------------------------------------
+# linux-zen comes prebuilt from the pinned snapshot (no compile). releng is written for `linux`, so its boot menus (and, in some archiso
+# versions, a mkinitcpio preset) name vmlinuz-linux / initramfs-linux.img. This renames every reference to the zen files, writes the
+# archiso preset if releng has none, and fails loudly (instead of producing an unbootable ISO) if anything still points at `linux`.
+use_zen_kernel() {
+  local prof=$1 pdir=$1/airootfs/etc/mkinitcpio.d d cfg
+  mkdir -p "$pdir"
+  if [ -f "$pdir/linux.preset" ]; then
+    sed 's/vmlinuz-linux\b/vmlinuz-linux-zen/g; s/initramfs-linux\b/initramfs-linux-zen/g' "$pdir/linux.preset" > "$pdir/linux-zen.preset"
+    rm -f "$pdir/linux.preset"
+  else
+    echo "  (releng has no airootfs linux.preset: writing the archiso linux-zen preset)"
+    cfg=/etc/mkinitcpio.conf
+    [ -f "$prof/airootfs/etc/mkinitcpio.conf.d/archiso.conf" ] && cfg=/etc/mkinitcpio.conf.d/archiso.conf
+    printf '%s\n' "# mkinitcpio preset for linux-zen on the live ISO (written by scripts/build.sh)" \
+      "PRESETS=('archiso')" "ALL_kver='/boot/vmlinuz-linux-zen'" "archiso_config='$cfg'" \
+      "archiso_image='/boot/initramfs-linux-zen.img'" > "$pdir/linux-zen.preset"
+  fi
+  grep -q 'vmlinuz-linux-zen' "$pdir/linux-zen.preset" || die "ISO mkinitcpio preset for linux-zen is wrong: $(cat "$pdir/linux-zen.preset" 2>/dev/null)"
+  for d in syslinux efiboot grub; do
+    [ -d "$prof/$d" ] || continue
+    grep -rIl 'vmlinuz-linux\|initramfs-linux' "$prof/$d" 2>/dev/null \
+      | xargs -r sed -i 's/vmlinuz-linux\([^-]\|$\)/vmlinuz-linux-zen\1/g; s/initramfs-linux\([^-]\|$\)/initramfs-linux-zen\1/g' || true
+  done
+  if grep -rInE 'vmlinuz-linux([^-]|$)|initramfs-linux([^-]|$)' "$prof/syslinux" "$prof/efiboot" "$prof/grub" "$pdir" 2>/dev/null; then
+    die "a boot entry or preset still names vmlinuz-linux/initramfs-linux (the ISO ships linux-zen)"
+  fi
+  if ! grep -qx linux-zen "$prof/packages.x86_64" || grep -qx linux "$prof/packages.x86_64"; then
+    die "packages.x86_64 must ship linux-zen and not linux"
+  fi
+}
+
 echo "==> 5/6 assemble archiso profile"
 rm -rf "$PROFILE"; cp -r /usr/share/archiso/configs/releng "$PROFILE"
 rm -rf "$PROFILE/airootfs/etc/systemd/system" "$PROFILE/airootfs/etc/motd" "$PROFILE/airootfs/root/.automated_script.sh" "$PROFILE/airootfs/root/.zlogin" "$PROFILE/airootfs/etc/ssh" "$PROFILE/airootfs/etc/xdg/reflector"
 cp iso/packages.x86_64 iso/profiledef.sh "$PROFILE/"; cp "$B/pacman.conf" "$PROFILE/pacman.conf"
 for n in $AUR_EXTRA_NAMES; do grep -qx "$n" "$PROFILE/packages.x86_64" || echo "$n" >> "$PROFILE/packages.x86_64"; done
 cp -r iso/airootfs/. "$PROFILE/airootfs/"
-# kernel: linux-zen (prebuilt in the pinned snapshot, no compile). releng is written for `linux`: its mkinitcpio preset and every boot-menu
-# entry name vmlinuz-linux / initramfs-linux.img, so rename them all to the zen files and fail loudly if anything still points at `linux`.
-if [ -f "$PROFILE/airootfs/etc/mkinitcpio.d/linux.preset" ]; then
-  sed 's/vmlinuz-linux\b/vmlinuz-linux-zen/g; s/initramfs-linux\b/initramfs-linux-zen/g' "$PROFILE/airootfs/etc/mkinitcpio.d/linux.preset" > "$PROFILE/airootfs/etc/mkinitcpio.d/linux-zen.preset"
-  rm -f "$PROFILE/airootfs/etc/mkinitcpio.d/linux.preset"
-fi
-grep -q 'linux-zen' "$PROFILE/airootfs/etc/mkinitcpio.d/linux-zen.preset" || die "ISO mkinitcpio preset for linux-zen was not generated"
-for d in syslinux efiboot grub; do
-  [ -d "$PROFILE/$d" ] && grep -rIl 'vmlinuz-linux\|initramfs-linux' "$PROFILE/$d" 2>/dev/null | xargs -r sed -i 's/vmlinuz-linux\([^-]\|$\)/vmlinuz-linux-zen\1/g; s/initramfs-linux\([^-]\|$\)/initramfs-linux-zen\1/g'
-done
-! grep -rIE 'vmlinuz-linux([^-]|$)|initramfs-linux([^-]|$)' "$PROFILE/syslinux" "$PROFILE/efiboot" "$PROFILE/grub" "$PROFILE/airootfs/etc/mkinitcpio.d" 2>/dev/null || die "a boot entry or preset still names vmlinuz-linux/initramfs-linux (the ISO ships linux-zen)"
-grep -qx linux-zen "$PROFILE/packages.x86_64" && ! grep -qx linux "$PROFILE/packages.x86_64" || die "packages.x86_64 must ship linux-zen and not linux"
+use_zen_kernel "$PROFILE"
 A=$PROFILE/airootfs
 # single source of truth for the live session's greetd config (installed.toml replaces it during install)
 install -Dm644 config/etc/greetd/live.toml "$A/etc/greetd/config.toml"
